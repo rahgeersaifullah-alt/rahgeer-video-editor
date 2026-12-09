@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, UnstableApi::class)
+
 package com.rahgeer.videoeditor
 
 import android.os.Bundle
@@ -68,6 +69,7 @@ fun EditorScreen() {
         TimelineArea(ed)
         CutBar(ed)
         ToolPanel(ed)
+        TickerPanel(ed)
         ToolBar(ed)
     }
 
@@ -78,74 +80,74 @@ fun EditorScreen() {
 @Composable
 internal fun EditorEffects(ed: EditorCtx) {
     with(ed) {
-    DisposableEffect(exoPlayer) {
-        val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
-            }
+        DisposableEffect(exoPlayer) {
+            val listener = object : Player.Listener {
+                override fun onIsPlayingChanged(playing: Boolean) {
+                    isPlaying = playing
+                }
 
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    val i = exoPlayer.currentMediaItemIndex
+                    if (i in clips.indices) {
+                        selected = i
+                        applyPreview(clips[i])
+                        exoPlayer.setPlaybackSpeed(clips[i].speed)
+                    }
+                }
+            }
+            exoPlayer.addListener(listener)
+            onDispose {
+                exoPlayer.removeListener(listener)
+                exoPlayer.release()
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            while (true) {
                 val i = exoPlayer.currentMediaItemIndex
-                if (i in clips.indices) {
-                    selected = i
-                    applyPreview(clips[i])
-                    exoPlayer.setPlaybackSpeed(clips[i].speed)
+                if (isPlaying && i in clips.indices) {
+                    val g = startOf(i) + exoPlayer.currentPosition
+                    playheadMs = g
+                    val px = (g * pxPerMs()).toInt()
+                    lastProgrammatic = px
+                    scrollState.scrollTo(px)
+                }
+                delay(40)
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            snapshotFlow { scrollState.value }.collect { v ->
+                if (clips.isNotEmpty() && abs(v - lastProgrammatic) > 2) {
+                    if (exoPlayer.isPlaying) exoPlayer.pause()
+                    seekGlobal((v / pxPerMs()).toLong())
                 }
             }
         }
-        exoPlayer.addListener(listener)
-        onDispose {
-            exoPlayer.removeListener(listener)
-            exoPlayer.release()
-        }
-    }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            val i = exoPlayer.currentMediaItemIndex
-            if (isPlaying && i in clips.indices) {
-                val g = startOf(i) + exoPlayer.currentPosition
-                playheadMs = g
-                val px = (g * pxPerMs()).toInt()
-                lastProgrammatic = px
-                scrollState.scrollTo(px)
-            }
-            delay(40)
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        snapshotFlow { scrollState.value }.collect { v ->
-            if (clips.isNotEmpty() && abs(v - lastProgrammatic) > 2) {
-                if (exoPlayer.isPlaying) exoPlayer.pause()
-                seekGlobal((v / pxPerMs()).toLong())
+        LaunchedEffect(Unit) {
+            snapshotFlow { clips.toList() }.collectLatest { snap ->
+                delay(350)
+                if (restoring) {
+                    restoring = false
+                } else if (snap != lastSnapshot) {
+                    undoStack.add(lastSnapshot)
+                    if (undoStack.size > 30) undoStack.removeAt(0)
+                    redoStack.clear()
+                    lastSnapshot = snap
+                }
             }
         }
-    }
 
-    LaunchedEffect(Unit) {
-        snapshotFlow { clips.toList() }.collectLatest { snap ->
-            delay(350)
-            if (restoring) {
-                restoring = false
-            } else if (snap != lastSnapshot) {
-                undoStack.add(lastSnapshot)
-                if (undoStack.size > 30) undoStack.removeAt(0)
-                redoStack.clear()
-                lastSnapshot = snap
+        LaunchedEffect(exportState) {
+            val t = transformer
+            while (exportState == 1 && t != null) {
+                val holder = ProgressHolder()
+                if (t.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
+                    exportProgress = holder.progress.toFloat()
+                }
+                delay(300)
             }
         }
-    }
-
-    LaunchedEffect(exportState) {
-        val t = transformer
-        while (exportState == 1 && t != null) {
-            val holder = ProgressHolder()
-            if (t.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
-                exportProgress = holder.progress.toFloat()
-            }
-            delay(300)
-        }
-    }
     }
 }
