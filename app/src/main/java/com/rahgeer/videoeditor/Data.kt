@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, UnstableApi::class)
 package com.rahgeer.videoeditor
 
 import android.content.Context
@@ -7,14 +6,9 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.media3.common.util.UnstableApi
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -242,6 +236,7 @@ internal val categories = listOf(
         Tool("🎨", "ٹیکسٹ رنگ", true),
         Tool("✨", "ٹیکسٹ اینیمیشن", true),
         Tool("📋", "ٹیکسٹ ٹیمپلیٹس", true),
+        Tool("📰", "نیوز ٹکر", true),
         Tool("💬", "خودکار کیپشنز"),
         Tool("📄", "سب ٹائٹل فائل"),
         Tool("🌐", "ترجمہ")
@@ -280,9 +275,7 @@ internal val categories = listOf(
     ))
 )
 
-
 internal fun formatTime(ms: Long): String {
     val totalSeconds = ms / 1000
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
-
