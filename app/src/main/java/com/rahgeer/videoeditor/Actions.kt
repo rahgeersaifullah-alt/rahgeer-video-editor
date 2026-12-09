@@ -1,25 +1,24 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, UnstableApi::class)
+@file:OptIn(UnstableApi::class)
+
 package com.rahgeer.videoeditor
 
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Environment
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.VideoEncoderSettings
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -214,12 +213,12 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
             builder.setEffects(Effects(audioProcessors(c), emptyList()))
         } else {
             if (muteAll) builder.setRemoveAudio(true)
-            builder.setEffects(
-                Effects(
-                    audioProcessors(c),
-                    exportVideoEffects(context, c, presentation, watermark, transitionIdx)
-                )
-            )
+            val videoFx = exportVideoEffects(context, c, presentation, watermark, transitionIdx).toMutableList()
+            val tickerFx = tickerEffects(context, c)
+            if (tickerFx.isNotEmpty()) {
+                videoFx.addAll(videoFx.size - 1, tickerFx)
+            }
+            builder.setEffects(Effects(audioProcessors(c), videoFx))
         }
         builder.build()
     }
@@ -251,8 +250,29 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     exportMessage = ""
     lastExportIsAudio = audioOnly
 
+    val baseBitrate = when (quality) {
+        "کم" -> 3_000_000
+        "درمیانہ" -> 6_000_000
+        else -> 12_000_000
+    }
+    val bitrate = when (resolution) {
+        "720p" -> baseBitrate * 6 / 10
+        "4K" -> baseBitrate * 3
+        else -> baseBitrate
+    }
+
     val tb = Transformer.Builder(context)
-    if (audioOnly) tb.setAudioMimeType(MimeTypes.AUDIO_AAC)
+    if (audioOnly) {
+        tb.setAudioMimeType(MimeTypes.AUDIO_AAC)
+    } else {
+        tb.setEncoderFactory(
+            DefaultEncoderFactory.Builder(context)
+                .setRequestedVideoEncoderSettings(
+                    VideoEncoderSettings.Builder().setBitrate(bitrate).build()
+                )
+                .build()
+        )
+    }
     val t = tb
         .addListener(object : Transformer.Listener {
             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
@@ -289,7 +309,12 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
 
 internal fun EditorCtx.onToolClick(tool: Tool) {
     val needsClip = selected in clips.indices
+    if (tool.label != "نیوز ٹکر") TickerSettings.shown = false
     when (tool.label) {
+        "نیوز ٹکر" -> {
+            activeTool = ""
+            TickerSettings.shown = true
+        }
         "کاٹیں" -> toast(tool.hint)
         "تقسیم" -> splitAtPlayhead()
         "بائیں حذف" -> trimAtPlayhead(true)
@@ -367,4 +392,3 @@ internal fun EditorCtx.onMusicPicked(uri: Uri?) {
         toast("موسیقی منتخب ہو گئی")
     }
 }
-
