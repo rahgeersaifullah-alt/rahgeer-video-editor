@@ -1,0 +1,521 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.rahgeer.videoeditor
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+// پراجیکٹ کی موجودہ حالت (نام، کھلی ہوئی ونڈوز)
+internal object ProjectState {
+    var name by mutableStateOf("میرا پراجیکٹ")
+    var projects by mutableStateOf<List<String>>(emptyList())
+    var showOpen by mutableStateOf(false)
+    var showName by mutableStateOf(false)
+    var confirmNew by mutableStateOf(false)
+    var nameInput by mutableStateOf("")
+    var hasAutosave by mutableStateOf(false)
+}
+
+internal fun safeName(n: String): String {
+    val s = n.trim().replace(Regex("[^\\p{L}\\p{N} _-]"), "_")
+    return if (s.isEmpty()) "project" else s.take(60)
+}
+
+internal fun EditorCtx.projectsDir(): File {
+    val d = File(context.filesDir, "projects")
+    d.mkdirs()
+    return d
+}
+
+// میڈیا تک رسائی دوبارہ کھولنے کے لیے یاد رکھنے کی کوشش
+internal fun persistUris(context: Context, uris: List<Uri>) {
+    for (u in uris) {
+        try {
+            context.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (e: Exception) {
+            // کچھ فون یہ اجازت نہیں دیتے، پراجیکٹ پھر بھی محفوظ ہوگا
+        }
+    }
+}
+
+internal fun EditorCtx.listProjects(): List<String> {
+    val files = projectsDir().listFiles { f -> f.name.endsWith(".json") && f.name != "_autosave.json" }
+        ?: return emptyList()
+    return files.sortedByDescending { it.lastModified() }.map { it.name.removeSuffix(".json") }
+}
+
+private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject {
+    val o = JSONObject()
+    o.put("uri", c.uri.toString())
+    o.put("startFrac", c.startFrac.toDouble())
+    o.put("endFrac", c.endFrac.toDouble())
+    o.put("speed", c.speed.toDouble())
+    o.put("rotation", c.rotation)
+    o.put("cropIdx", c.cropIdx)
+    o.put("filterIdx", c.filterIdx)
+    o.put("lookIdx", c.lookIdx)
+    o.put("brightness", c.brightness.toDouble())
+    o.put("contrast", c.contrast.toDouble())
+    o.put("saturation", c.saturation.toDouble())
+    o.put("pitchIdx", c.pitchIdx)
+    o.put("volume", c.volume.toDouble())
+    o.put("eqIdx", c.eqIdx)
+    o.put("gateIdx", c.gateIdx)
+    o.put("fadeInIdx", c.fadeInIdx)
+    o.put("fadeOutIdx", c.fadeOutIdx)
+    o.put("fadeWhite", c.fadeWhite)
+    o.put("opacity", c.opacity.toDouble())
+    o.put("motionIdx", c.motionIdx)
+    o.put("grain", c.grain)
+    o.put("text", c.text)
+    o.put("textPos", c.textPos)
+    o.put("textColorIdx", c.textColorIdx)
+    o.put("textAnimIdx", c.textAnimIdx)
+    o.put("fontIdx", c.fontIdx)
+    o.put("sticker", c.sticker)
+    o.put("stickerPos", c.stickerPos)
+    o.put("shape", c.shape)
+    o.put("shapeColorIdx", c.shapeColorIdx)
+    o.put("shapePos", c.shapePos)
+    o.put("frameIdx", c.frameIdx)
+    o.put("imagePos", c.imagePos)
+    val img = c.overlayUri
+    if (img != null) o.put("overlayUri", img.toString())
+    val drawn = c.drawing
+    if (drawn != null) {
+        val f = File(dir, safe + "_draw" + index + ".png")
+        f.outputStream().use { drawn.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        o.put("drawing", f.name)
+    }
+    return o
+}
+
+private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
+    val img = o.optString("overlayUri", "")
+    val drawFile = o.optString("drawing", "")
+    return base.copy(
+        startFrac = o.optDouble("startFrac", 0.0).toFloat(),
+        endFrac = o.optDouble("endFrac", 1.0).toFloat(),
+        speed = o.optDouble("speed", 1.0).toFloat(),
+        rotation = o.optInt("rotation", 0),
+        cropIdx = o.optInt("cropIdx", 0),
+        filterIdx = o.optInt("filterIdx", 0),
+        lookIdx = o.optInt("lookIdx", 0),
+        brightness = o.optDouble("brightness", 0.0).toFloat(),
+        contrast = o.optDouble("contrast", 0.0).toFloat(),
+        saturation = o.optDouble("saturation", 0.0).toFloat(),
+        pitchIdx = o.optInt("pitchIdx", 1),
+        volume = o.optDouble("volume", 1.0).toFloat(),
+        eqIdx = o.optInt("eqIdx", 0),
+        gateIdx = o.optInt("gateIdx", 0),
+        fadeInIdx = o.optInt("fadeInIdx", 0),
+        fadeOutIdx = o.optInt("fadeOutIdx", 0),
+        fadeWhite = o.optBoolean("fadeWhite", false),
+        opacity = o.optDouble("opacity", 1.0).toFloat(),
+        motionIdx = o.optInt("motionIdx", 0),
+        grain = o.optBoolean("grain", false),
+        text = o.optString("text", ""),
+        textPos = o.optInt("textPos", 2),
+        textColorIdx = o.optInt("textColorIdx", 0),
+        textAnimIdx = o.optInt("textAnimIdx", 0),
+        fontIdx = o.optInt("fontIdx", 0),
+        sticker = o.optString("sticker", ""),
+        stickerPos = o.optInt("stickerPos", 0),
+        shape = o.optString("shape", ""),
+        shapeColorIdx = o.optInt("shapeColorIdx", 1),
+        shapePos = o.optInt("shapePos", 1),
+        frameIdx = o.optInt("frameIdx", 0),
+        imagePos = o.optInt("imagePos", 3),
+        overlayUri = if (img.isNotEmpty()) Uri.parse(img) else null,
+        drawing = if (drawFile.isNotEmpty()) BitmapFactory.decodeFile(File(dir, drawFile).absolutePath) else null
+    )
+}
+
+internal fun EditorCtx.saveProject(name: String, list: List<Clip> = clips.toList()): Boolean {
+    return try {
+        val dir = projectsDir()
+        val safe = if (name == "_autosave") name else safeName(name)
+        val root = JSONObject()
+        root.put("version", 1)
+        root.put("name", name)
+        root.put("resolution", resolution)
+        root.put("fps", fps)
+        root.put("quality", quality)
+        root.put("aspectIdx", aspectIdx)
+        root.put("transitionIdx", transitionIdx)
+        root.put("muteAll", muteAll)
+        root.put("watermark", watermark)
+        val music = musicUri
+        if (music != null) root.put("musicUri", music.toString())
+        val t = JSONObject()
+        t.put("enabled", TickerSettings.enabled)
+        t.put("text", TickerSettings.text)
+        t.put("label", TickerSettings.label)
+        t.put("colorIdx", TickerSettings.colorIdx)
+        t.put("speedIdx", TickerSettings.speedIdx)
+        t.put("urduStyle", TickerSettings.urduStyle)
+        t.put("fontIdx", TickerSettings.fontIdx)
+        root.put("ticker", t)
+        val arr = JSONArray()
+        list.forEachIndexed { i, c -> arr.put(clipToJson(c, dir, safe, i)) }
+        root.put("clips", arr)
+        File(dir, "$safe.json").writeText(root.toString())
+        true
+    } catch (e: Exception) {
+        false
+    }
+}
+
+internal fun EditorCtx.deleteProject(name: String) {
+    val dir = projectsDir()
+    val safe = safeName(name)
+    dir.listFiles { f -> f.name == "$safe.json" || f.name.startsWith(safe + "_draw") }
+        ?.forEach { it.delete() }
+}
+
+internal fun EditorCtx.newProject() {
+    exoPlayer.pause()
+    clips.clear()
+    undoStack.clear()
+    redoStack.clear()
+    lastSnapshot = emptyList()
+    musicUri = null
+    muteAll = false
+    watermark = false
+    transitionIdx = 0
+    aspectIdx = 0
+    activeTool = ""
+    TickerSettings.text = ""
+    rebuild(0L)
+    ProjectState.name = "میرا پراجیکٹ"
+    toast("نیا پراجیکٹ شروع ہو گیا")
+}
+
+internal fun EditorCtx.openProject(name: String) {
+    val dir = projectsDir()
+    val safe = if (name == "_autosave") name else safeName(name)
+    val file = File(dir, "$safe.json")
+    if (!file.exists()) {
+        toast("پراجیکٹ نہیں ملا")
+        return
+    }
+    scope.launch {
+        loading = true
+        val parsed = withContext(Dispatchers.IO) {
+            try {
+                val root = JSONObject(file.readText())
+                val arr = root.optJSONArray("clips") ?: JSONArray()
+                val list = ArrayList<Clip>()
+                var missing = 0
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val base = loadClip(context, Uri.parse(o.getString("uri")))
+                    if (base == null) {
+                        missing++
+                    } else {
+                        list.add(applyJson(base, o, dir))
+                    }
+                }
+                Triple(root, list, missing)
+            } catch (e: Exception) {
+                null
+            }
+        }
+        loading = false
+        if (parsed == null) {
+            toast("پراجیکٹ کھل نہیں سکا")
+            return@launch
+        }
+        val (root, list, missing) = parsed
+        exoPlayer.pause()
+        resolution = root.optString("resolution", resolution)
+        fps = root.optString("fps", fps)
+        quality = root.optString("quality", quality)
+        aspectIdx = root.optInt("aspectIdx", 0)
+        transitionIdx = root.optInt("transitionIdx", 0)
+        muteAll = root.optBoolean("muteAll", false)
+        watermark = root.optBoolean("watermark", false)
+        val music = root.optString("musicUri", "")
+        musicUri = if (music.isNotEmpty()) Uri.parse(music) else null
+        val t = root.optJSONObject("ticker")
+        if (t != null) {
+            TickerSettings.enabled = t.optBoolean("enabled", true)
+            TickerSettings.text = t.optString("text", "")
+            TickerSettings.label = t.optString("label", "تازہ خبر")
+            TickerSettings.colorIdx = t.optInt("colorIdx", 0)
+            TickerSettings.speedIdx = t.optInt("speedIdx", 1)
+            TickerSettings.urduStyle = t.optBoolean("urduStyle", true)
+            TickerSettings.fontIdx = t.optInt("fontIdx", 0)
+        }
+        undoStack.clear()
+        redoStack.clear()
+        lastSnapshot = list
+        clips.clear()
+        clips.addAll(list)
+        rebuild(0L)
+        ProjectState.name = if (name == "_autosave") "بحال شدہ پراجیکٹ" else name
+        toast(
+            if (missing > 0) "کھل گیا، مگر $missing ویڈیو نہیں ملیں (فائل ہٹ گئی یا رسائی ختم)"
+            else "پراجیکٹ کھل گیا"
+        )
+    }
+}
+
+@Composable
+private fun BarButton(icon: String, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF2A2450))
+            .clickable { onClick() }
+            .padding(horizontal = 9.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(icon, fontSize = 14.sp, color = TextMain)
+        Text(label, fontSize = 11.sp, color = TextMain, maxLines = 1)
+    }
+}
+
+// اوپر کی پراجیکٹ پٹی: نیا، کھولیں، محفوظ، نام
+@Composable
+internal fun ColumnScope.ProjectBar(ed: EditorCtx) {
+    val ps = ProjectState
+    LaunchedEffect(ed.clips.size) {
+        ps.hasAutosave = File(ed.projectsDir(), "_autosave.json").exists()
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF111026))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BarButton("🆕", "نیا") {
+            if (ed.clips.isEmpty()) ed.newProject() else ps.confirmNew = true
+        }
+        BarButton("📂", "کھولیں") {
+            ps.projects = ed.listProjects()
+            ps.showOpen = true
+        }
+        BarButton("💾", "محفوظ") {
+            if (ed.saveProject(ps.name)) ed.toast("محفوظ ہو گیا: ${ps.name}")
+            else ed.toast("محفوظ نہیں ہو سکا")
+        }
+        BarButton("📝", "نام") {
+            ps.nameInput = ps.name
+            ps.showName = true
+        }
+        if (ps.hasAutosave && ed.clips.isEmpty()) {
+            BarButton("🛟", "آخری کام") { ed.openProject("_autosave") }
+        }
+        Text(
+            ps.name,
+            color = TextDim,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+// خودکار محفوظ اور تینوں ونڈوز
+@Composable
+internal fun ProjectHost(ed: EditorCtx) {
+    val ps = ProjectState
+
+    LaunchedEffect(Unit) {
+        snapshotFlow { ed.clips.toList() }.collectLatest { snap ->
+            delay(2500)
+            if (snap.isNotEmpty()) {
+                withContext(Dispatchers.IO) { ed.saveProject("_autosave", snap) }
+            }
+        }
+    }
+
+    if (ps.showOpen) {
+        Dialog(onDismissRequest = { ps.showOpen = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Panel)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("📂 محفوظ شدہ پراجیکٹس", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                if (ps.projects.isEmpty()) {
+                    Text("ابھی کوئی پراجیکٹ محفوظ نہیں", color = TextDim, fontSize = 13.sp)
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 300.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ps.projects.forEach { n ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF2A2450))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                n,
+                                color = TextMain,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        ps.showOpen = false
+                                        ed.openProject(n)
+                                    }
+                            )
+                            Text(
+                                "🗑️",
+                                fontSize = 18.sp,
+                                color = TextMain,
+                                modifier = Modifier
+                                    .clickable {
+                                        ed.deleteProject(n)
+                                        ps.projects = ed.listProjects()
+                                    }
+                                    .padding(start = 12.dp)
+                            )
+                        }
+                    }
+                }
+                Button(
+                    onClick = { ps.showOpen = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                ) {
+                    Text("بند کریں", color = TextMain)
+                }
+            }
+        }
+    }
+
+    if (ps.showName) {
+        Dialog(onDismissRequest = { ps.showName = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Panel)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("📝 پراجیکٹ کا نام / Save As", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = ps.nameInput,
+                    onValueChange = { ps.nameInput = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Gold,
+                        unfocusedBorderColor = TextDim,
+                        cursorColor = Gold,
+                        focusedTextColor = TextMain,
+                        unfocusedTextColor = TextMain
+                    )
+                )
+                Button(
+                    onClick = {
+                        val n = ps.nameInput.trim()
+                        if (n.isEmpty()) {
+                            ed.toast("نام خالی نہیں ہو سکتا")
+                        } else {
+                            ps.name = n
+                            ed.saveProject(n)
+                            ps.showName = false
+                            ed.toast("محفوظ ہو گیا: $n")
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("اس نام سے محفوظ کریں", color = TextMain)
+                }
+            }
+        }
+    }
+
+    if (ps.confirmNew) {
+        Dialog(onDismissRequest = { ps.confirmNew = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Panel)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("نیا پراجیکٹ؟", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("موجودہ کام کا کیا کریں؟", color = TextMain, fontSize = 14.sp)
+                Button(
+                    onClick = {
+                        ed.saveProject(ps.name)
+                        ps.confirmNew = false
+                        ed.newProject()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("💾 محفوظ کر کے نیا", color = TextMain)
+                }
+                Button(
+                    onClick = {
+                        ps.confirmNew = false
+                        ed.newProject()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("بغیر محفوظ کیے نیا", color = TextMain)
+                }
+                Button(
+                    onClick = { ps.confirmNew = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2450)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("منسوخ", color = TextMain)
+                }
+            }
+        }
+    }
+}
