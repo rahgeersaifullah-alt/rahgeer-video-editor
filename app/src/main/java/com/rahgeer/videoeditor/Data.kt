@@ -271,7 +271,7 @@ internal val categories = listOf(
         Tool("🔵", "فیس بک", true),
         Tool("📸", "انسٹاگرام", true),
         Tool("⋯", "مزید شیئر", true),
-        Tool("💾", "پراجیکٹ محفوظ کریں")
+        Tool("💾", "پراجیکٹ محفوظ کریں", true)
     ))
 )
 
