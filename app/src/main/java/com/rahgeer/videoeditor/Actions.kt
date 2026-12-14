@@ -349,6 +349,10 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
             muteAll = !muteAll
             toast(if (muteAll) "ویڈیوز کی آواز بند" else "ویڈیوز کی آواز بحال")
         }
+        "پراجیکٹ محفوظ کریں" -> {
+            if (saveProject(ProjectState.name)) toast("محفوظ ہو گیا: ${ProjectState.name}")
+            else toast("محفوظ نہیں ہو سکا")
+        }
         "آڈیو الگ کریں" -> if (exportState == 0) startExport(true)
         "واٹس ایپ" -> shareTo("com.whatsapp")
         "یوٹیوب" -> shareTo("com.google.android.youtube")
@@ -368,6 +372,7 @@ internal fun EditorCtx.isActive(tool: Tool): Boolean = when (tool.label) {
 
 internal fun EditorCtx.onVideosPicked(uris: List<Uri>) {
     if (uris.isEmpty()) return
+    persistUris(context, uris)
     scope.launch {
         loading = true
         val loaded = withContext(Dispatchers.IO) {
@@ -381,12 +386,14 @@ internal fun EditorCtx.onVideosPicked(uris: List<Uri>) {
 }
 
 internal fun EditorCtx.onImagePicked(uri: Uri?) {
+    if (uri != null) persistUris(context, listOf(uri))
     if (uri != null && selected in clips.indices) {
         clips[selected] = clips[selected].copy(overlayUri = uri)
     }
 }
 
 internal fun EditorCtx.onMusicPicked(uri: Uri?) {
+    if (uri != null) persistUris(context, listOf(uri))
     if (uri != null) {
         musicUri = uri
         toast("موسیقی منتخب ہو گئی")
