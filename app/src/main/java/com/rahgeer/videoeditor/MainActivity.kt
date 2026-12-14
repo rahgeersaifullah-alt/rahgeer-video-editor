@@ -63,6 +63,7 @@ fun EditorScreen() {
     EditorEffects(ed)
 
     Column(modifier = Modifier.fillMaxSize().background(Bg)) {
+        ProjectBar(ed)
         TopBar(ed)
         PreviewArea(ed)
         TransportBar(ed)
@@ -75,6 +76,7 @@ fun EditorScreen() {
 
     DrawDialog(ed)
     ExportDialog(ed)
+    ProjectHost(ed)
 }
 
 @Composable
