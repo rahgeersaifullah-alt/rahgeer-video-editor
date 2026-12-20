@@ -354,6 +354,33 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         }
                     }
 
+                    "وائس اوور" -> {
+                        Text(
+                            if (voiceoverUri != null) "✅ وائس اوور ٹریک منتخب ہے" else "اپنی ریکارڈ کی ہوئی آواز یا وائس میمو درآمد کریں۔",
+                            color = TextMain,
+                            fontSize = 13.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { voiceoverPicker.launch("audio/*") },
+                                colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                            ) { Text("🎤 وائس اوور درآمد کریں", color = TextMain) }
+                            if (voiceoverUri != null) {
+                                SmallAction("🗑️ ہٹائیں") { voiceoverUri = null }
+                            }
+                        }
+                        if (voiceoverUri != null) {
+                            LabeledSlider(
+                                "وائس اوور کی آواز ${(voiceoverVolume * 100).toInt()}%",
+                                voiceoverVolume,
+                                0f..1.5f,
+                                { voiceoverVolume = it },
+                                {}
+                            )
+                            Text("وائس اوور الگ آڈیو ٹریک کے طور پر موسیقی اور اصل ویڈیو کے ساتھ مکس ہوگا۔ یہ ٹریک ویڈیو کے آغاز سے چلے گا۔", color = TextDim, fontSize = 11.sp)
+                        }
+                    }
+
                     "ایکسپورٹ سیٹنگ" -> {
                         SettingRow("ریزولوشن", listOf("720p", "1080p", "4K"), resolution) { resolution = it }
                         SettingRow("فریم ریٹ", listOf("24", "30", "60"), fps) { fps = it }
