@@ -354,7 +354,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 Text("🎵 گانا / آڈیو چنیں", color = TextMain)
                             }
                             if (musicUri != null) {
-                                SmallAction("🗑️ ہٹائیں") { musicUri = null; musicFadeInMs = 0; musicFadeOutMs = 0 }
+                                SmallAction("🗑️ ہٹائیں") { musicUri = null; musicOffsetMs = 0L; musicFadeInMs = 0; musicFadeOutMs = 0 }
                             }
                         }
                         if (musicUri != null) {
@@ -365,6 +365,16 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 { musicVolume = it },
                                 {}
                             )
+                            val maxMusicOffset = totalTrimmed().coerceAtLeast(0L)
+                            musicOffsetMs = musicOffsetMs.coerceIn(0L, maxMusicOffset)
+                            LabeledSlider(
+                                "ٹائم لائن میں موسیقی کا آغاز: ${(musicOffsetMs / 1000f).let { String.format("%.1f", it) }} سیکنڈ",
+                                musicOffsetMs.toFloat(),
+                                0f..maxMusicOffset.toFloat().coerceAtLeast(1f),
+                                { musicOffsetMs = it.toLong().coerceIn(0L, maxMusicOffset) },
+                                {}
+                            )
+                            SmallAction("⏮ موسیقی شروع میں لائیں") { musicOffsetMs = 0L }
                             LabeledSlider(
                                 "موسیقی آہستہ شروع ہو: ${String.format("%.1f", musicFadeInMs / 1000f)} سیکنڈ",
                                 musicFadeInMs.toFloat(),

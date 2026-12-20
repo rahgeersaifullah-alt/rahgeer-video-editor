@@ -44,6 +44,7 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var watermark by mutableStateOf(false)
     var musicUri by mutableStateOf<Uri?>(null)
     var musicVolume by mutableFloatStateOf(0.8f)
+    var musicOffsetMs by mutableLongStateOf(0L)
     var musicFadeInMs by mutableIntStateOf(0)
     var musicFadeOutMs by mutableIntStateOf(0)
     var voiceoverUri by mutableStateOf<Uri?>(null)
@@ -164,6 +165,24 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
         var acc = 0L
         for (c in clips) acc += c.trimmedMs
         return acc
+    }
+
+    // Convert the editor's source-time timeline position to the exported
+    // timeline, accounting for each clip's playback speed.
+    fun outputTimeAtTimelinePosition(positionMs: Long): Long {
+        var remaining = positionMs.coerceIn(0L, totalTrimmed())
+        var output = 0L
+        for (clip in clips) {
+            val sourceDuration = clip.trimmedMs
+            if (remaining >= sourceDuration) {
+                output += clip.outDur
+                remaining -= sourceDuration
+            } else {
+                output += (remaining / clip.speed).toLong()
+                break
+            }
+        }
+        return output.coerceIn(0L, clips.sumOf { it.outDur })
     }
 
     fun locate(g: Long): Pair<Int, Long> {

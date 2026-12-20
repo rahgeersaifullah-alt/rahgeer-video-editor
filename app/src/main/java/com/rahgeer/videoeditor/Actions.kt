@@ -261,33 +261,49 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     val music = musicUri
     if (!audioOnly && music != null) {
         val totalOut = clips.sumOf { it.outDur }
-        val musicDur = audioDurationMs(context, music)
-        val endMs = if (musicDur > 0) minOf(musicDur, totalOut) else totalOut
-        val musicItem = MediaItem.Builder()
-            .setUri(music)
-            .setClippingConfiguration(
-                MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(0)
-                    .setEndPositionMs(endMs)
-                    .build()
-            )
-            .build()
-        val musicFadeIn = musicFadeInMs.coerceIn(0, endMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-        val musicFadeOut = musicFadeOutMs.coerceIn(0, endMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-        val musicAudioFx = if (musicVolume != 1f || musicFadeIn > 0 || musicFadeOut > 0) {
-            listOf(AudioFxProcessor(musicVolume.coerceIn(0f, 1.5f), 0, 0, musicFadeIn, musicFadeOut, endMs))
-        } else {
-            emptyList()
+        val musicOffset = outputTimeAtTimelinePosition(musicOffsetMs).coerceIn(0L, totalOut)
+        val remainingOut = totalOut - musicOffset
+        val sourceMusicDur = audioDurationMs(context, music)
+        val musicDur = if (sourceMusicDur > 0L) minOf(sourceMusicDur, remainingOut) else remainingOut
+        if (musicDur > 0L) {
+            val musicItem = MediaItem.Builder()
+                .setUri(music)
+                .setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(0)
+                        .setEndPositionMs(musicDur)
+                        .build()
+                )
+                .build()
+            val musicFadeIn = musicFadeInMs.coerceIn(0, musicDur.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            val musicFadeOut = musicFadeOutMs.coerceIn(0, musicDur.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            val musicAudioFx = if (musicVolume != 1f || musicFadeIn > 0 || musicFadeOut > 0) {
+                listOf(AudioFxProcessor(musicVolume.coerceIn(0f, 1.5f), 0, 0, musicFadeIn, musicFadeOut, musicDur))
+            } else {
+                emptyList()
+            }
+            val musicEdited = EditedMediaItem.Builder(musicItem)
+                .setRemoveVideo(true)
+                .setEffects(Effects(musicAudioFx, emptyList()))
+                .build()
+            val musicSequenceItems = mutableListOf<EditedMediaItem>()
+            if (musicOffset > 0L) {
+                val silenceFile = File(context.cacheDir, "rahgeer_music_silence_${musicOffset}.wav")
+                writeSilenceWav(silenceFile, musicOffset)
+                musicSequenceItems.add(
+                    EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(silenceFile)))
+                        .setRemoveVideo(true)
+                        .build()
+                )
+            }
+            musicSequenceItems.add(musicEdited)
+            sequences.add(EditedMediaItemSequence(musicSequenceItems))
         }
-        val musicEdited = EditedMediaItem.Builder(musicItem)
-            .setEffects(Effects(musicAudioFx, emptyList()))
-            .build()
-        sequences.add(EditedMediaItemSequence(listOf(musicEdited)))
     }
     val voice = voiceoverUri
     if (!audioOnly && voice != null) {
         val totalVideoDuration = clips.sumOf { it.outDur }
-        val voiceOffset = voiceoverOffsetMs.coerceIn(0L, totalVideoDuration)
+        val voiceOffset = outputTimeAtTimelinePosition(voiceoverOffsetMs).coerceIn(0L, totalVideoDuration)
         val voiceDur = minOf(audioDurationMs(context, voice), totalVideoDuration - voiceOffset)
         if (voiceDur > 0L) {
             val voiceItem = MediaItem.Builder()
@@ -495,6 +511,7 @@ internal fun EditorCtx.onMusicPicked(uri: Uri?) {
     if (uri != null) persistUris(context, listOf(uri))
     if (uri != null) {
         musicUri = uri
+        musicOffsetMs = 0L
         toast("موسیقی منتخب ہو گئی")
     }
 }
