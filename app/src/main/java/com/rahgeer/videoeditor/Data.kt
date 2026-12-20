@@ -223,8 +223,8 @@ internal data class Clip(
 
 internal data class TimelineSegment(val sourceDurationMs: Long, val speed: Float)
 
-internal fun mapTimelinePositionToOutputTime(
-    segments: List<TimelineSegment>,
+internal fun mapTimelineSegmentsToOutputTime(
+    segments: List<TimelineSegment),
     positionMs: Long
 ): Long {
     val totalSourceDuration = segments.sumOf { it.sourceDurationMs.coerceAtLeast(0L) }
@@ -252,7 +252,7 @@ internal fun mapTimelinePositionToOutputTime(
 }
 
 internal fun mapTimelinePositionToOutputTime(clips: List<Clip>, positionMs: Long): Long =
-    mapTimelinePositionToOutputTime(
+    mapTimelineSegmentsToOutputTime(
         clips.map { TimelineSegment(it.trimmedMs, it.speed) },
         positionMs
     )
