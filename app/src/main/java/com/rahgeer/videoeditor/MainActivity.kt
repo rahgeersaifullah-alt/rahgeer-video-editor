@@ -130,9 +130,12 @@ internal fun EditorEffects(ed: EditorCtx) {
         LaunchedEffect(Unit) {
             snapshotFlow { clips.toList() }.collectLatest { snap ->
                 delay(350)
-                if (restoring) {
+                if (restoring && snap == lastSnapshot) {
+                    // Ignore only the exact snapshot produced by undo/redo.
                     restoring = false
                 } else if (snap != lastSnapshot) {
+                    // Preserve a real edit even if it arrives during the restore debounce.
+                    restoring = false
                     undoStack.add(lastSnapshot)
                     if (undoStack.size > 30) undoStack.removeAt(0)
                     redoStack.clear()
