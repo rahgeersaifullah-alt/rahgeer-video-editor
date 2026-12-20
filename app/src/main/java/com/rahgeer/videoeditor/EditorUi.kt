@@ -611,76 +611,29 @@ internal fun ColumnScope.CutBar(ed: EditorCtx) {
 @Composable
 internal fun ColumnScope.ToolBar(ed: EditorCtx) {
     with(ed) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(Color(0xFF0D121D))
-                .padding(top = 5.dp, bottom = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(76.dp)
+                .background(Color(0xFF171B27))
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                QuickChip("✨", "Auto Enhance", true) { autoEnhance() }
-                QuickChip("🖼", "Background Remover", false) {
-                    toast("اس فیچر کے لیے AI سروس درکار ہے")
-                }
-                QuickChip("🎙", "Speech to Text", false) {
-                    toast("اس فیچر کے لیے AI سروس درکار ہے")
-                }
-                QuickChip("🪄", "AI Magic Edit", false) {
-                    toast("اس فیچر کے لیے AI سروس درکار ہے")
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val featured = listOf(
-                    Tool("✂", "کاٹیں", true), Tool("⇆", "تقسیم", true),
-                    Tool("◴", "رفتار", true), Tool("▣", "کراپ", true),
-                    Tool("↻", "گھمائیں", true), Tool("☷", "رنگ درست کریں", true),
-                    Tool("◉", "فلٹرز", true), Tool("✦", "ایفیکٹس", true),
-                    Tool("▤", "سائز / ریشو", true), Tool("🗑", "حذف", true)
-                )
-                featured.forEach { tool ->
-                    GlowTool(tool, isActive(tool)) { onToolClick(tool) }
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                categories.forEach { cat ->
-                    Column(
-                        modifier = Modifier.width(54.dp).height(60.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(Color(0xFF252D3D))
-                            .border(1.dp, Color(0x223D5AFE), RoundedCornerShape(11.dp))
-                            .clickable {
-                                val first = cat.tools.firstOrNull { it.ready }
-                                if (first != null) onToolClick(first)
-                            },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(cat.icon, fontSize = 18.sp, color = Color(0xFFB99BFF))
-                        Text(cat.label, fontSize = 10.sp, color = TextMain, maxLines = 1)
-                    }
-                    cat.tools.forEach { tool ->
-                        GlowTool(tool, isActive(tool)) { onToolClick(tool) }
-                    }
-                }
+            val featured = listOf(
+                Tool("✂", "Cut", true), Tool("◀▶", "Split", true),
+                Tool("◴", "Speed", true), Tool("▣", "Crop", true),
+                Tool("↻", "Rotate", true), Tool("☷", "Adjust", true),
+                Tool("◉", "Filter", true), Tool("✦", "Effect", true),
+                Tool("▤", "Ratio", true), Tool("🗑", "Delete", true)
+            )
+            featured.forEach { tool ->
+                GlowTool(tool, isActive(tool)) { onToolClick(tool) }
             }
         }
     }
 }
-
 
 @Composable
 internal fun EditorSideRail(ed: EditorCtx, modifier: Modifier = Modifier) {
@@ -745,7 +698,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier.size(166.dp).clip(CircleShape)
+                modifier = Modifier.size(226.dp).clip(CircleShape)
                     .background(Brush.radialGradient(listOf(Color(0xFF34354B), Color(0xFF171C2A))))
                     .border(2.dp, Color(0xFF59627A), CircleShape)
             ) {
@@ -780,12 +733,12 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                     Text("REC", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
-                    modifier = Modifier.align(Alignment.Center).size(54.dp).clip(CircleShape)
+                    modifier = Modifier.align(Alignment.Center).size(76.dp).clip(CircleShape)
                         .background(NeonBrush).border(2.dp, Color(0xFFB99BFF), CircleShape)
                         .clickable { activeTool = "لیئر" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Layer", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Layer", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
             Column(
