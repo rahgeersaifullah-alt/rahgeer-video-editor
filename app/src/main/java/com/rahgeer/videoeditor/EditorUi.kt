@@ -284,6 +284,57 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                                     .padding(horizontal = 14.dp, vertical = 8.dp)
                             )
                         }
+                        val previewText = previewClip?.text.orEmpty()
+                        if (previewText.isNotBlank() && previewClip != null) {
+                            val textAlignment = when (previewClip.textPos) {
+                                0 -> Alignment.TopCenter
+                                1 -> Alignment.Center
+                                else -> Alignment.BottomCenter
+                            }
+                            Text(
+                                previewText,
+                                color = Color(colorValues.getOrElse(previewClip.textColorIdx) { 0xFFFFFFFF.toInt() }),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .align(textAlignment)
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                    .background(Color(0x66000000), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                        val previewSticker = previewClip?.sticker.orEmpty()
+                        if (previewSticker.isNotBlank() && previewClip != null) {
+                            val stickerAlignment = when (previewClip.stickerPos) {
+                                0 -> Alignment.TopEnd
+                                1 -> Alignment.TopStart
+                                2 -> Alignment.BottomEnd
+                                3 -> Alignment.BottomStart
+                                else -> Alignment.Center
+                            }
+                            Text(
+                                previewSticker,
+                                fontSize = 30.sp,
+                                modifier = Modifier.align(stickerAlignment).padding(12.dp)
+                            )
+                        }
+                        val previewShape = previewClip?.shape.orEmpty()
+                        if (previewShape.isNotBlank() && previewClip != null) {
+                            val shapeAlignment = when (previewClip.shapePos) {
+                                0 -> Alignment.TopEnd
+                                1 -> Alignment.TopStart
+                                2 -> Alignment.BottomEnd
+                                3 -> Alignment.BottomStart
+                                else -> Alignment.Center
+                            }
+                            Text(
+                                previewShape,
+                                color = Color(colorValues.getOrElse(previewClip.shapeColorIdx) { 0xFFFFFFFF.toInt() }),
+                                fontSize = 32.sp,
+                                modifier = Modifier.align(shapeAlignment).padding(12.dp)
+                            )
+                        }
                         val badge = when (resolution) {
                             "4K" -> "4K ULTRA HD"
                             "1080p" -> "1080p HD"
