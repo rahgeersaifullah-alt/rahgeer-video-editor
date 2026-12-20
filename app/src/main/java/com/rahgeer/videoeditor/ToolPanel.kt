@@ -354,7 +354,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 Text("🎵 گانا / آڈیو چنیں", color = TextMain)
                             }
                             if (musicUri != null) {
-                                SmallAction("🗑️ ہٹائیں") { musicUri = null }
+                                SmallAction("🗑️ ہٹائیں") { musicUri = null; musicFadeInMs = 0; musicFadeOutMs = 0 }
                             }
                         }
                         if (musicUri != null) {
@@ -365,7 +365,25 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 { musicVolume = it },
                                 {}
                             )
-                            Text("اصل ویڈیو کی آواز سے الگ موسیقی کی سطح کنٹرول کریں۔", color = TextDim, fontSize = 11.sp)
+                            LabeledSlider(
+                                "موسیقی آہستہ شروع ہو: ${String.format("%.1f", musicFadeInMs / 1000f)} سیکنڈ",
+                                musicFadeInMs.toFloat(),
+                                0f..10000f,
+                                { musicFadeInMs = it.toInt().coerceIn(0, 10000) },
+                                {}
+                            )
+                            LabeledSlider(
+                                "موسیقی آہستہ ختم ہو: ${String.format("%.1f", musicFadeOutMs / 1000f)} سیکنڈ",
+                                musicFadeOutMs.toFloat(),
+                                0f..10000f,
+                                { musicFadeOutMs = it.toInt().coerceIn(0, 10000) },
+                                {}
+                            )
+                            SmallAction("↺ موسیقی فِیڈ ری سیٹ") {
+                                musicFadeInMs = 0
+                                musicFadeOutMs = 0
+                            }
+                            Text("اصل ویڈیو کی آواز سے الگ موسیقی کی سطح اور آغاز/اختتام کا نرم فیڈ کنٹرول کریں۔", color = TextDim, fontSize = 11.sp)
                         }
                     }
 
@@ -388,7 +406,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2450))
                             ) { Text("فائل درآمد", color = TextMain) }
                             if (voiceoverUri != null) {
-                                SmallAction("🗑️ ہٹائیں") { voiceoverUri = null; voiceoverOffsetMs = 0L }
+                                SmallAction("🗑️ ہٹائیں") { voiceoverUri = null; voiceoverOffsetMs = 0L; voiceoverFadeInMs = 0; voiceoverFadeOutMs = 0 }
                             }
                         }
                         if (isRecordingVoiceover) {
