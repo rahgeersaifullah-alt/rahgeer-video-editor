@@ -239,7 +239,7 @@ internal val categories = listOf(
         Tool("📋", "ٹیکسٹ ٹیمپلیٹس", true),
         Tool("📰", "نیوز ٹکر", true),
         Tool("💬", "خودکار کیپشنز"),
-        Tool("📄", "سب ٹائٹل فائل"),
+        Tool("📄", "سب ٹائٹل فائل", true),
         Tool("🌐", "ترجمہ")
     )),
     Category("🪄", "ایفیکٹس", listOf(
