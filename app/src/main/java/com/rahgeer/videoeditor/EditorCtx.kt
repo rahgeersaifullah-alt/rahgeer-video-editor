@@ -47,6 +47,8 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var voiceoverUri by mutableStateOf<Uri?>(null)
     var voiceoverVolume by mutableFloatStateOf(1f)
     var voiceoverOffsetMs by mutableLongStateOf(0L)
+    var voiceoverFadeInMs by mutableIntStateOf(0)
+    var voiceoverFadeOutMs by mutableIntStateOf(0)
     var lastExportUri by mutableStateOf<Uri?>(null)
     var lastExportIsAudio by mutableStateOf(false)
 
