@@ -511,6 +511,7 @@ internal fun EditorCtx.onMusicPicked(uri: Uri?) {
     if (uri != null) persistUris(context, listOf(uri))
     if (uri != null) {
         musicUri = uri
+        musicOffsetMs = 0L
         toast("موسیقی منتخب ہو گئی")
     }
 }
