@@ -601,8 +601,10 @@ internal fun freezeFrameEffects(context: Context, c: Clip): List<Effect> {
         else loadBitmap(context, uri, maxOf(c.width, c.height))
     } catch (_: Exception) { null } ?: return emptyList()
     val transparent = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
-    val startUs = c.freezeFrameAtMs.coerceAtLeast(0L) * 1000L
-    val endUs = startUs + c.freezeFrameDurationMs.coerceAtLeast(1L) * 1000L
+    val startMs = c.freezeFrameAtMs.coerceIn(0L, (c.trimmedMs - 1L).coerceAtLeast(0L))
+    val durationMs = freezeFrameDurationWithinClip(c.trimmedMs, startMs, c.freezeFrameDurationMs)
+    val startUs = startMs * 1000L
+    val endUs = startUs + durationMs * 1000L
     val overlay = object : BitmapOverlay() {
         override fun getBitmap(presentationTimeUs: Long): Bitmap =
             if (presentationTimeUs in startUs until endUs) frame else transparent
