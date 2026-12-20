@@ -217,9 +217,11 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
         ) {
             if (clips.isEmpty()) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🎬", fontSize = 44.sp, color = TextMain)
+                    Text("🎬", fontSize = 52.sp, color = TextMain)
+                    Spacer(Modifier.height(10.dp))
+                    Text("اپنا ویڈیو پروجیکٹ شروع کریں", color = TextDim, fontSize = 12.sp)
                     Spacer(Modifier.height(8.dp))
-                    NeonChip(if (loading) "لوڈ ہو رہی ہیں…" else "ویڈیوز چنیں", filled = true) {
+                    NeonChip(if (loading) "ویڈیوز لوڈ ہو رہی ہیں…" else "＋ میڈیا شامل کریں", filled = true) {
                         pickVideos()
                     }
                 }
@@ -437,7 +439,7 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height((136 + extra * 28).dp)
+                    .height((150 + extra * 30).dp)
                     .background(Color(0xFF0E0B26))
             ) {
                 val halfW = maxWidth / 2
@@ -645,7 +647,7 @@ internal fun ColumnScope.ToolBar(ed: EditorCtx) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(82.dp)
+                .height(88.dp)
                 .background(Color(0xFF171B27))
                 .padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
