@@ -220,7 +220,7 @@ internal data class Clip(
     val keyframeEndX: Float = 0f,
     val freezeFrameUri: Uri? = null,
     val freezeFrameAtMs: Long = 0L,
-    val freezeFrameDurationMs: Long = 1000L
+    val freezeFrameDurationMs: Long = 1000L,
     val grain: Boolean = false,
     val text: String = "",
     val textPos: Int = 2,
