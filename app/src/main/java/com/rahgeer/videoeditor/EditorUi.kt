@@ -212,7 +212,8 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                 .padding(horizontal = 10.dp, vertical = 4.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .border(1.5.dp, GlowBorder, RoundedCornerShape(18.dp))
-                .background(Color.Black),
+                .background(Color.Black)
+                .clickable(enabled = clips.isEmpty() && !loading) { pickVideos() },
             contentAlignment = Alignment.Center
         ) {
             if (clips.isEmpty()) {
@@ -774,7 +775,8 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                 }
                 Column(
                     modifier = Modifier.align(Alignment.BottomCenter).clickable {
-                        recordAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                        if (isRecordingVoiceover) stopVoiceoverRecording()
+                        else recordAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                     }.padding(bottom = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
