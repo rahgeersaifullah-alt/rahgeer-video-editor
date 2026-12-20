@@ -100,6 +100,16 @@ private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject
     o.put("keyframeEndScale", c.keyframeEndScale.toDouble())
     o.put("keyframeStartX", c.keyframeStartX.toDouble())
     o.put("keyframeEndX", c.keyframeEndX.toDouble())
+    o.put("freezeFrameAtMs", c.freezeFrameAtMs)
+    o.put("freezeFrameDurationMs", c.freezeFrameDurationMs)
+    c.freezeFrameUri?.takeIf { it.scheme == "file" }?.path?.let { path ->
+        val source = File(path)
+        if (source.isFile && source.length() > 0L) {
+            val target = File(dir, safe + "_freeze" + index + ".png")
+            source.inputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+            o.put("freezeFrame", target.name)
+        }
+    }
     o.put("grain", c.grain)
     o.put("text", c.text)
     o.put("textPos", c.textPos)
@@ -137,6 +147,11 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
     val restoredSpeed = o.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 3f)
     val restoredDurationMs = (((endFrac - startFrac) * base.durationMs).toLong() / restoredSpeed)
         .toLong().coerceAtLeast(1L)
+    val freezeFileName = o.optString("freezeFrame", "")
+    val freezeFile = if (freezeFileName.isNotEmpty() && File(freezeFileName).name == freezeFileName) {
+        File(dir, freezeFileName).takeIf { it.canonicalFile.parentFile == dir.canonicalFile }
+            ?.takeIf { it.isFile && it.length() > 0L }
+    } else null
     val draw = if (drawFile.isNotEmpty() && File(drawFile).name == drawFile) {
         File(dir, drawFile).takeIf { it.canonicalFile.parentFile == dir.canonicalFile }
             ?.takeIf { it.isFile && it.length() > 0L }
@@ -168,6 +183,9 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
         keyframeEndScale = o.optDouble("keyframeEndScale", 1.2).toFloat().coerceIn(1f, 2f),
         keyframeStartX = o.optDouble("keyframeStartX", 0.0).toFloat().coerceIn(-0.5f, 0.5f),
         keyframeEndX = o.optDouble("keyframeEndX", 0.0).toFloat().coerceIn(-0.5f, 0.5f),
+        freezeFrameUri = freezeFile?.let { Uri.fromFile(it) },
+        freezeFrameAtMs = o.optLong("freezeFrameAtMs", 0L).coerceIn(0L, restoredDurationMs),
+        freezeFrameDurationMs = o.optLong("freezeFrameDurationMs", 1000L).coerceIn(1L, 10000L),
         grain = o.optBoolean("grain", false),
         text = o.optString("text", ""),
         textPos = o.optInt("textPos", 2).coerceIn(textPosY.indices),
