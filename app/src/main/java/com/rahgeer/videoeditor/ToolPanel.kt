@@ -387,7 +387,17 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 { voiceoverVolume = it },
                                 {}
                             )
-                            Text("وائس اوور الگ آڈیو ٹریک کے طور پر موسیقی اور اصل ویڈیو کے ساتھ مکس ہوگا۔ یہ ٹریک ویڈیو کے آغاز سے چلے گا۔", color = TextDim, fontSize = 11.sp)
+                            val maxOffset = totalTrimmed().coerceAtLeast(0L)
+                            voiceoverOffsetMs = voiceoverOffsetMs.coerceIn(0L, maxOffset)
+                            LabeledSlider(
+                                "ٹائم لائن میں آغاز: ${(voiceoverOffsetMs / 1000f).toInt()} سیکنڈ",
+                                voiceoverOffsetMs.toFloat(),
+                                0f..maxOffset.toFloat().coerceAtLeast(1f),
+                                { voiceoverOffsetMs = it.toLong().coerceIn(0L, maxOffset) },
+                                {}
+                            )
+                            SmallAction("⏮ شروع پر لائیں") { voiceoverOffsetMs = 0L }
+                            Text("وائس اوور ٹائم لائن میں منتخب مقام سے شروع ہوگا؛ پراجیکٹ محفوظ کرنے پر اس کی پوزیشن بھی محفوظ رہے گی۔", color = TextDim, fontSize = 11.sp)
                         }
                     }
 
