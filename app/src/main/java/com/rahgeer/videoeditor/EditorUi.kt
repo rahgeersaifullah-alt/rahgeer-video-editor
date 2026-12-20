@@ -748,30 +748,31 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier.size(170.dp).clip(CircleShape)
+                modifier = Modifier.size(176.dp).clip(CircleShape)
                     .background(Brush.radialGradient(listOf(Color(0xFF34354B), Color(0xFF171C2A))))
-                    .border(2.dp, Color(0xFF59627A), CircleShape)
+                    .border(2.dp, Color(0xFF68738E), CircleShape)
             ) {
+                // Four independently actionable quadrants around the central Layer hub.
                 Column(
                     modifier = Modifier.align(Alignment.TopCenter).clickable { pickVideos() }.padding(top = 15.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("▣", color = TextMain, fontSize = 23.sp)
-                    Text("Media", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("▣", color = TextMain, fontSize = 25.sp)
+                    Text("Media", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(
                     modifier = Modifier.align(Alignment.CenterStart).clickable { activeTool = "ایفیکٹس" }.padding(start = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("▰", color = TextMain, fontSize = 22.sp)
-                    Text("Effect", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("▰", color = TextMain, fontSize = 23.sp)
+                    Text("Effect", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(
                     modifier = Modifier.align(Alignment.CenterEnd).clickable { activeTool = "موسیقی" }.padding(end = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("♫", color = TextMain, fontSize = 23.sp)
-                    Text("Audio", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("♫", color = TextMain, fontSize = 25.sp)
+                    Text("Audio", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(
                     modifier = Modifier.align(Alignment.BottomCenter).clickable {
@@ -780,24 +781,48 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                     }.padding(bottom = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("🎙", color = TextMain, fontSize = 21.sp)
-                    Text("REC", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("🎙", color = TextMain, fontSize = 23.sp)
+                    Text(if (isRecordingVoiceover) "STOP REC" else "REC", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
-                    modifier = Modifier.align(Alignment.Center).size(58.dp).clip(CircleShape)
+                    modifier = Modifier.align(Alignment.Center).size(62.dp).clip(CircleShape)
                         .background(NeonBrush).border(2.dp, Color(0xFFB99BFF), CircleShape)
                         .clickable { activeTool = "لیئر" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Layer", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Layer", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
             Column(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 3.dp),
+                verticalArrangement = Arrangement.spacedBy(13.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("RAHGEER EDITOR", color = Color(0xFF9EA9C0), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                listOf("↶", "?", if (isPlaying) "Ⅱ" else "▶").forEachIndexed { index, symbol ->
+                    Box(
+                        modifier = Modifier.size(39.dp).clip(CircleShape)
+                            .background(Color(0xFF252D40))
+                            .border(1.dp, Color(0xFF66728C), CircleShape)
+                            .clickable {
+                                when (index) {
+                                    0 -> undo()
+                                    1 -> toast("میڈیا شامل کریں، ٹائم لائن پر کلپ منتخب کریں، پھر نیچے ٹول استعمال کریں۔")
+                                    else -> togglePlay()
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(symbol, color = TextMain, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
+            Text(
+                "RAHGEER EDITOR",
+                color = Color(0xFF9EA9C0),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp)
+            )
         }
     }
 }
