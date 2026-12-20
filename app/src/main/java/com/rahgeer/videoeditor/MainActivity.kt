@@ -80,20 +80,33 @@ fun EditorScreen() {
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Bg)) {
         val wideEditor = maxWidth >= 700.dp
         if (wideEditor) {
-            Row(modifier = Modifier.fillMaxSize()) {
-                EditorSideRail(ed, Modifier.width(68.dp).fillMaxHeight())
-                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    ProjectBar(ed)
+            // Reference-matched landscape editor: one compact header, large
+            // preview on the left, radial action wheel on the right, and the
+            // full-width multi-track timeline above the bottom editing strip.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF0B0E17))
+                ) {
                     TopBar(ed)
-                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .background(Color(0xFF0B0E17))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
                             PreviewArea(ed)
                             TransportBar(ed)
                         }
                         RadialToolMenu(ed, Modifier.width(250.dp).fillMaxHeight())
                     }
                     TimelineArea(ed)
-                    CutBar(ed)
                     ToolPanel(ed)
                     TickerPanel(ed)
                     ToolBar(ed)
