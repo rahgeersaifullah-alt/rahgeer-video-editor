@@ -97,17 +97,40 @@ fun EditorScreen() {
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            // Phone layout: keep the preview and transport controls in a stable
+            // editing viewport; scroll only the lower timeline/tool workspace.
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF080B12))
+            ) {
                 ProjectBar(ed)
                 TopBar(ed)
-                PreviewArea(ed)
-                EditorHubBar(ed)
-                TransportBar(ed)
-                TimelineArea(ed)
-                CutBar(ed)
-                ToolPanel(ed)
-                TickerPanel(ed)
-                ToolBar(ed)
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .background(Color(0xFF090D16))
+                ) {
+                    PreviewArea(ed)
+                    EditorHubBar(ed)
+                    TransportBar(ed)
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxWidth()
+                        .background(Color(0xFF0B1020))
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    TimelineArea(ed)
+                    CutBar(ed)
+                    ToolPanel(ed)
+                    TickerPanel(ed)
+                    ToolBar(ed)
+                }
             }
         }
     }
