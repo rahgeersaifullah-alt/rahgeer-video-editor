@@ -362,12 +362,22 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { voiceoverPicker.launch("audio/*") },
+                                onClick = {
+                                    if (isRecordingVoiceover) stopVoiceoverRecording()
+                                    else recordAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                },
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent)
-                            ) { Text("🎤 وائس اوور درآمد کریں", color = TextMain) }
+                             ) { Text(if (isRecordingVoiceover) "⏹ ریکارڈنگ بند کریں" else "🎙 آواز ریکارڈ کریں", color = TextMain) }
+                            Button(
+                                onClick = { voiceoverPicker.launch("audio/*") },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2450))
+                            ) { Text("فائل درآمد", color = TextMain) }
                             if (voiceoverUri != null) {
                                 SmallAction("🗑️ ہٹائیں") { voiceoverUri = null }
                             }
+                        }
+                        if (isRecordingVoiceover) {
+                            Text("🔴 آپ کی آواز ریکارڈ ہو رہی ہے۔ مکمل ہونے پر ریکارڈنگ بند کریں۔", color = Gold, fontSize = 12.sp)
                         }
                         if (voiceoverUri != null) {
                             LabeledSlider(

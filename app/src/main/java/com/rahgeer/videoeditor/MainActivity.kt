@@ -62,6 +62,11 @@ fun EditorScreen() {
     ed.subtitlePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri -> ed.onSubtitlePicked(uri) }
+    ed.recordAudioPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) ed.startVoiceoverRecording() else ed.toast("وائس اوور کے لیے مائیک کی اجازت ضروری ہے")
+    }
     ed.voiceoverPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri -> ed.onVoiceoverPicked(uri) }
@@ -106,6 +111,7 @@ internal fun EditorEffects(ed: EditorCtx) {
             exoPlayer.addListener(listener)
             onDispose {
                 exoPlayer.removeListener(listener)
+                releaseVoiceRecorder()
                 exoPlayer.release()
             }
         }
