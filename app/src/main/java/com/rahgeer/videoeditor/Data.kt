@@ -20,6 +20,30 @@ internal val Gold = Color(0xFFFFC107)
 internal val TextMain = Color(0xFFFFFFFF)
 internal val TextDim = Color(0xFFB8B3D6)
 
+internal fun freezeFrameSourceTime(
+    startFrac: Float,
+    endFrac: Float,
+    durationMs: Long,
+    localTimelineMs: Long
+): Long {
+    val sourceDuration = durationMs.coerceAtLeast(1L)
+    val startMs = (startFrac.coerceIn(0f, 1f) * sourceDuration).toLong()
+        .coerceIn(0L, sourceDuration - 1L)
+    val endMs = (endFrac.coerceIn(startFrac.coerceIn(0f, 1f), 1f) * sourceDuration).toLong()
+        .coerceIn(startMs + 1L, sourceDuration)
+    return (startMs + localTimelineMs.coerceAtLeast(0L)).coerceIn(startMs, endMs - 1L)
+}
+
+internal fun freezeFrameDurationWithinClip(
+    trimmedDurationMs: Long,
+    localTimelineMs: Long,
+    requestedDurationMs: Long
+): Long {
+    val remaining = (trimmedDurationMs.coerceAtLeast(1L) - localTimelineMs.coerceAtLeast(0L))
+        .coerceAtLeast(1L)
+    return requestedDurationMs.coerceAtLeast(1L).coerceAtMost(remaining)
+}
+
 internal fun timelinePositionToOutputTime(positionMs: Long, segments: List<Pair<Long, Float>>): Long {
     val safeSegments = segments.map { (duration, speed) ->
         duration.coerceAtLeast(0L) to (speed.takeIf { it.isFinite() && it > 0f }?.toDouble() ?: 1.0)
@@ -194,6 +218,9 @@ internal data class Clip(
     val keyframeEndScale: Float = 1.2f,
     val keyframeStartX: Float = 0f,
     val keyframeEndX: Float = 0f,
+    val freezeFrameUri: Uri? = null,
+    val freezeFrameAtMs: Long = 0L,
+    val freezeFrameDurationMs: Long = 1000L,
     val grain: Boolean = false,
     val text: String = "",
     val textPos: Int = 2,
@@ -240,7 +267,7 @@ internal val categories = listOf(
         Tool("📐", "سائز / ریشو", true),
         Tool("🎚️", "شفافیت / بلینڈ", true),
         Tool("⏪", "الٹا چلائیں"),
-        Tool("❄️", "فریز فریم"),
+        Tool("❄️", "فریز فریم", true, "پلے ہیڈ کی موجودہ جگہ کا فریم محفوظ کرکے منتخب مدت تک ویڈیو کو روکیں"),
         Tool("🪟", "اسپلٹ اسکرین"),
         Tool("🖼️", "پکچر اِن پکچر"),
         Tool("🔑", "کی فریم", true, "کلپ کے آغاز اور اختتام پر زوم اور افقی حرکت کے کی فریم مقرر کریں"),

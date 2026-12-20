@@ -594,6 +594,28 @@ internal fun overlayEffects(context: Context, c: Clip, watermark: Boolean): List
     }
 }
 
+internal fun freezeFrameEffects(context: Context, c: Clip): List<Effect> {
+    val uri = c.freezeFrameUri ?: return emptyList()
+    val frame = try {
+        if (uri.scheme == "file") BitmapFactory.decodeFile(uri.path)
+        else loadBitmap(context, uri, maxOf(c.width, c.height))
+    } catch (_: Exception) { null } ?: return emptyList()
+    val transparent = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
+    val startMs = c.freezeFrameAtMs.coerceIn(0L, (c.trimmedMs - 1L).coerceAtLeast(0L))
+    val durationMs = freezeFrameDurationWithinClip(c.trimmedMs, startMs, c.freezeFrameDurationMs)
+    val startUs = startMs * 1000L
+    val endUs = startUs + durationMs * 1000L
+    val overlay = object : BitmapOverlay() {
+        override fun getBitmap(presentationTimeUs: Long): Bitmap =
+            if (presentationTimeUs in startUs until endUs) frame else transparent
+        override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =
+            OverlaySettings.Builder().build()
+    }
+    val overlays = ArrayList<TextureOverlay>()
+    overlays.add(overlay)
+    return listOf(OverlayEffect(ImmutableList.copyOf(overlays)))
+}
+
 internal fun exportVideoEffects(
     context: Context,
     c: Clip,
@@ -607,6 +629,7 @@ internal fun exportVideoEffects(
     if (c.keyframeEnabled) list.add(keyframeEffect(c))
     list.addAll(colorEffects(c))
     list.addAll(overlayEffects(context, c, watermark))
+    list.addAll(freezeFrameEffects(context, c))
 
     val trMs = when (transitionIdx) {
         1, 2 -> 600
