@@ -106,8 +106,12 @@ private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject
         val source = File(path)
         if (source.isFile && source.length() > 0L) {
             val target = File(dir, safe + "_freeze" + index + ".png")
-            source.inputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
-            o.put("freezeFrame", target.name)
+            // When saving an already-open project, source and target can be the same file.
+            // Avoid truncating the freeze-frame asset by copying a file onto itself.
+            if (source.canonicalFile != target.canonicalFile) {
+                source.inputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+            }
+            if (target.isFile && target.length() > 0L) o.put("freezeFrame", target.name)
         }
     }
     o.put("grain", c.grain)
@@ -299,7 +303,8 @@ internal fun EditorCtx.deleteProject(name: String) {
         it.name == "$safe.json" ||
             it.name == "$safe.json.bak" ||
             it.name == "$safe.json.tmp" ||
-            it.name.startsWith(safe + "_draw")
+            it.name.startsWith(safe + "_draw") ||
+            it.name.startsWith(safe + "_freeze")
     }?.forEach { it.delete() }
 }
 
