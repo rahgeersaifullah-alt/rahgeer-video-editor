@@ -220,6 +220,29 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                     },
                     modifier = Modifier.fillMaxSize()
                 )
+                val (previewClipIndex, previewLocalMs) = locate(playheadMs.coerceAtMost(totalTrimmed()))
+                val previewClip = clips.getOrNull(previewClipIndex)
+                val previewSubtitle = previewClip?.let { clip ->
+                    val clipTimeMs = (previewLocalMs / clip.speed.coerceAtLeast(0.01f)).toLong()
+                    clip.subtitles.firstOrNull { cue ->
+                        clipTimeMs >= cue.startMs && clipTimeMs < cue.endMs
+                    }?.text
+                }
+                if (!previewSubtitle.isNullOrBlank()) {
+                    Text(
+                        previewSubtitle,
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 18.dp, vertical = 22.dp)
+                            .background(Color(0xCC000000), RoundedCornerShape(10.dp))
+                            .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
                 val badge = when (resolution) {
                     "4K" -> "4K ULTRA HD"
                     "1080p" -> "1080p HD"

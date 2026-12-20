@@ -64,8 +64,44 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         ) { Text("📄 SRT فائل درآمد کریں", color = TextMain) }
                         Text("موجودہ سب ٹائٹلز: ${cur.subtitles.size}", color = TextMain, fontSize = 12.sp)
                         if (cur.subtitles.isNotEmpty()) {
-                            SmallAction("🗑️ سب ٹائٹلز ہٹائیں") {
+                            SmallAction("🗑️ تمام سب ٹائٹلز ہٹائیں") {
                                 updateClip(cur.copy(subtitles = emptyList()))
+                            }
+                            Text("انفرادی سب ٹائٹل ہٹانے کے لیے اس کے سامنے × دبائیں:", color = TextDim, fontSize = 11.sp)
+                            cur.subtitles.forEachIndexed { cueIndex, cue ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xFF252044))
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            "${formatTime(cue.startMs)} – ${formatTime(cue.endMs)}",
+                                            color = Gold,
+                                            fontSize = 10.sp
+                                        )
+                                        Text(
+                                            cue.text,
+                                            color = TextMain,
+                                            fontSize = 12.sp,
+                                            maxLines = 2
+                                        )
+                                    }
+                                    Text(
+                                        "×",
+                                        color = Color(0xFFFF8A80),
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.clickable {
+                                            val remaining = cur.subtitles.filterIndexed { index, _ -> index != cueIndex }
+                                            updateClip(cur.copy(subtitles = remaining))
+                                        }.padding(horizontal = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }
