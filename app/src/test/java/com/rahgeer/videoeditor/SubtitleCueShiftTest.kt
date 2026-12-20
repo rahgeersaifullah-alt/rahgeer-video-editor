@@ -33,6 +33,17 @@ class SubtitleCueShiftTest {
     }
 
     @Test
+    fun clampsExtremeShiftValuesWithoutLongOverflow() {
+        val forward = shiftSubtitleCue(cue, Long.MAX_VALUE, Long.MAX_VALUE)
+        assertEquals(Long.MAX_VALUE - 1_500L, forward?.startMs)
+        assertEquals(Long.MAX_VALUE, forward?.endMs)
+
+        val backward = shiftSubtitleCue(cue, Long.MIN_VALUE, 5_000L)
+        assertEquals(0L, backward?.startMs)
+        assertEquals(1_500L, backward?.endMs)
+    }
+
+    @Test
     fun keepsCueInsideZeroLengthClipSafely() {
         assertNull(shiftSubtitleCue(cue, 0L, 0L))
     }
