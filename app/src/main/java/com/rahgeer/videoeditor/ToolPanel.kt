@@ -21,11 +21,23 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 
+internal fun shiftSubtitleCue(cue: SubtitleCue, deltaMs: Long, maxDurationMs: Long): SubtitleCue? {
+    val duration = maxDurationMs.coerceAtLeast(0L)
+    val cueDuration = cue.endMs - cue.startMs
+    if (cue.startMs < 0L || cueDuration <= 0L || cueDuration > duration) return null
+    val newStart = (cue.startMs + deltaMs).coerceIn(0L, duration - cueDuration)
+    return cue.copy(startMs = newStart, endMs = newStart + cueDuration)
+}
+
 @Composable
 internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
     with(ed) {
     var editingCueIndex by remember { mutableStateOf(-1) }
     var editingCueText by remember { mutableStateOf("") }
+    LaunchedEffect(selected) {
+        editingCueIndex = -1
+        editingCueText = ""
+    }
     val fv = fontsVersion
     val fontLabels = listOf("ڈیفالٹ") + fontDefs.mapIndexed { i, d ->
         d.name + if (getTypeface(context, i + 1) != null) "" else " ⬇"
@@ -110,9 +122,40 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                         modifier = Modifier.clickable {
                                             val remaining = cur.subtitles.filterIndexed { index, _ -> index != cueIndex }
                                             updateClip(cur.copy(subtitles = remaining))
-                                            if (editingCueIndex == cueIndex) editingCueIndex = -1
+                                            when {
+                                                editingCueIndex == cueIndex -> editingCueIndex = -1
+                                                editingCueIndex > cueIndex -> editingCueIndex -= 1
+                                            }
                                         }.padding(horizontal = 6.dp)
                                     )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    SmallAction("◀ 0.5 سیکنڈ") {
+                                        val shifted = shiftSubtitleCue(cue, -500L, cur.outDur)
+                                        if (shifted == null) {
+                                            toast("سب ٹائٹل کا دورانیہ کلپ کی حد میں درست نہیں")
+                                        } else {
+                                            val updated = cur.subtitles.mapIndexed { index, existing ->
+                                                if (index == cueIndex) shifted else existing
+                                            }.sortedBy { it.startMs }
+                                            updateClip(cur.copy(subtitles = updated))
+                                        }
+                                    }
+                                    SmallAction("0.5 سیکنڈ ▶") {
+                                        val shifted = shiftSubtitleCue(cue, 500L, cur.outDur)
+                                        if (shifted == null) {
+                                            toast("سب ٹائٹل کا دورانیہ کلپ کی حد میں درست نہیں")
+                                        } else {
+                                            val updated = cur.subtitles.mapIndexed { index, existing ->
+                                                if (index == cueIndex) shifted else existing
+                                            }.sortedBy { it.startMs }
+                                            updateClip(cur.copy(subtitles = updated))
+                                        }
+                                    }
                                 }
                             }
                             if (editingCueIndex in cur.subtitles.indices) {
@@ -284,6 +327,25 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         ChipRow(motionNames, cur.motionIdx) { clips[selected] = cur.copy(motionIdx = it) }
                     }
 
+                    "کی فریم" -> if (cur != null) {
+                        Text("کلپ کے آغاز اور اختتام پر زوم اور افقی حرکت مقرر کریں۔ تبدیلی پریویو اور ایکسپورٹ دونوں میں شامل ہوگی۔", color = TextDim, fontSize = 11.sp)
+                        ChipRow(listOf("بند", "آن"), if (cur.keyframeEnabled) 1 else 0) {
+                            updateClip(cur.copy(keyframeEnabled = it == 1))
+                        }
+                        LabeledSlider("ابتدائی زوم", cur.keyframeStartScale, 1f..2f,
+                            { updateClip(cur.copy(keyframeStartScale = it)) },
+                            { applyPreview(clips[selected]) })
+                        LabeledSlider("آخری زوم", cur.keyframeEndScale, 1f..2f,
+                            { updateClip(cur.copy(keyframeEndScale = it)) },
+                            { applyPreview(clips[selected]) })
+                        LabeledSlider("ابتدائی افقی پوزیشن", cur.keyframeStartX, -0.5f..0.5f,
+                            { updateClip(cur.copy(keyframeStartX = it)) },
+                            { applyPreview(clips[selected]) })
+                        LabeledSlider("آخری افقی پوزیشن", cur.keyframeEndX, -0.5f..0.5f,
+                            { updateClip(cur.copy(keyframeEndX = it)) },
+                            { applyPreview(clips[selected]) })
+                    }
+
                     "فلم گرین" -> if (cur != null) {
                         ChipRow(listOf("بند", "آن"), if (cur.grain) 1 else 0) {
                             clips[selected] = cur.copy(grain = it == 1)
@@ -428,7 +490,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { musicPicker.launch("audio/*") },
+                                onClick = { musicPicker.launch(arrayOf("audio/*")) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent)
                             ) {
                                 Text("🎵 گانا / آڈیو چنیں", color = TextMain)
@@ -477,6 +539,51 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         }
                     }
 
+                    "ساؤنڈ ایفیکٹس" -> {
+                        Text(
+                            if (soundEffectUri != null) "✅ ساؤنڈ ایفیکٹ منتخب ہے" else "ویڈیو میں کلک، دروازے یا دیگر مختصر صوتی اثرات شامل کریں۔",
+                            color = TextMain,
+                            fontSize = 13.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { musicPicker.launch(arrayOf("audio/*")) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                            ) { Text("🔊 ساؤنڈ ایفیکٹ چنیں", color = TextMain) }
+                            if (soundEffectUri != null) {
+                                SmallAction("🗑️ ہٹائیں") {
+                                    soundEffectUri = null
+                                    soundEffectOffsetMs = 0L
+                                }
+                            }
+                        }
+                        if (soundEffectUri != null) {
+                            LabeledSlider(
+                                "ساؤنڈ ایفیکٹ کی آواز ${(soundEffectVolume * 100).toInt()}%",
+                                soundEffectVolume,
+                                0f..1.5f,
+                                { soundEffectVolume = it },
+                                {}
+                            )
+                            val maxEffectOffset = totalTrimmed().coerceAtLeast(0L)
+                            soundEffectOffsetMs = soundEffectOffsetMs.coerceIn(0L, maxEffectOffset)
+                            LabeledSlider(
+                                "ٹائم لائن میں آغاز: ${(soundEffectOffsetMs / 1000f).let { String.format("%.1f", it) }} سیکنڈ",
+                                soundEffectOffsetMs.toFloat(),
+                                0f..maxEffectOffset.toFloat().coerceAtLeast(1f),
+                                { soundEffectOffsetMs = it.toLong().coerceIn(0L, maxEffectOffset) },
+                                {}
+                            )
+                            SmallAction("⏮ پلے ہیڈ کے آغاز پر لائیں") { soundEffectOffsetMs = 0L }
+                            Text("فیڈ اِن", color = TextDim, fontSize = 11.sp)
+                            ChipRow(fadeNames, fadeMs.indexOf(soundEffectFadeInMs).coerceAtLeast(0)) { soundEffectFadeInMs = fadeMs[it] }
+                            Text("فیڈ آؤٹ", color = TextDim, fontSize = 11.sp)
+                            ChipRow(fadeNames, fadeMs.indexOf(soundEffectFadeOutMs).coerceAtLeast(0)) { soundEffectFadeOutMs = fadeMs[it] }
+                            SmallAction("↺ ساؤنڈ ایفیکٹ فیڈ ری سیٹ") { soundEffectFadeInMs = 0; soundEffectFadeOutMs = 0 }
+                            Text("یہ آڈیو ویڈیو کی اصل آواز، موسیقی اور وائس اوور کے ساتھ الگ ٹریک پر مکس ہوگی۔", color = TextDim, fontSize = 11.sp)
+                        }
+                    }
+
                     "وائس اوور" -> {
                         Text(
                             if (voiceoverUri != null) "✅ وائس اوور ٹریک منتخب ہے" else "اپنی ریکارڈ کی ہوئی آواز یا وائس میمو درآمد کریں۔",
@@ -492,7 +599,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent)
                              ) { Text(if (isRecordingVoiceover) "⏹ ریکارڈنگ بند کریں" else "🎙 آواز ریکارڈ کریں", color = TextMain) }
                             Button(
-                                onClick = { voiceoverPicker.launch("audio/*") },
+                                onClick = { voiceoverPicker.launch(arrayOf("audio/*")) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2450))
                             ) { Text("فائل درآمد", color = TextMain) }
                             if (voiceoverUri != null) {

@@ -194,6 +194,10 @@ internal fun audioDurationMs(context: Context, uri: Uri): Long {
 
 internal fun saveToGallery(context: Context, file: File, audio: Boolean): Uri? {
     if (Build.VERSION.SDK_INT < 29) return null
+    if (!file.isFile || file.length() <= 0L) return null
+
+    val resolver = context.contentResolver
+    var insertedUri: Uri? = null
     return try {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
@@ -209,16 +213,31 @@ internal fun saveToGallery(context: Context, file: File, audio: Boolean): Uri? {
         } else {
             MediaStore.Video.Media.EXTERNAL_CONTENT_URI
         }
-        val resolver = context.contentResolver
         val uri = resolver.insert(collection, values) ?: return null
-        resolver.openOutputStream(uri)?.use { out ->
+        insertedUri = uri
+
+        // Do not publish an empty MediaStore row if opening or copying fails.
+        val copiedBytes = resolver.openOutputStream(uri, "w")?.use { out ->
             file.inputStream().use { input -> input.copyTo(out) }
+        } ?: throw java.io.IOException("Could not open export destination")
+
+        if (copiedBytes <= 0L) {
+            throw java.io.IOException("Export copy was empty")
         }
+
         values.clear()
         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-        resolver.update(uri, values, null, null)
+        val updated = resolver.update(uri, values, null, null)
+        if (updated <= 0) {
+            throw java.io.IOException("Could not publish exported media")
+        }
+        insertedUri = null
         uri
     } catch (e: Exception) {
+        // Remove the pending row so a failed save does not leave a broken item in Gallery.
+        insertedUri?.let { pending ->
+            try { resolver.delete(pending, null, null) } catch (_: Exception) {}
+        }
         null
     }
 }
@@ -344,6 +363,20 @@ internal fun colorEffects(c: Clip): List<Effect> {
     if (c.saturation != 0f) list.add(HslAdjustment.Builder().adjustSaturation(c.saturation).build())
     if (c.blurSigma > 0f) list.add(GaussianBlur(c.blurSigma.coerceIn(0.1f, 24f)))
     return list
+}
+
+internal fun keyframeEffect(c: Clip): MatrixTransformation {
+    val ref = TimeRef()
+    val durationMs = c.outDur.coerceAtLeast(1L)
+    return MatrixTransformation { presentationTimeUs ->
+        val progress = (ref.local(presentationTimeUs) / 1000f / durationMs.toFloat()).coerceIn(0f, 1f)
+        val scale = c.keyframeStartScale + (c.keyframeEndScale - c.keyframeStartScale) * progress
+        val x = c.keyframeStartX + (c.keyframeEndX - c.keyframeStartX) * progress
+        Matrix().apply {
+            postScale(scale.coerceIn(1f, 2f), scale.coerceIn(1f, 2f))
+            postTranslate(x.coerceIn(-0.5f, 0.5f), 0f)
+        }
+    }
 }
 
 internal fun motionEffect(mode: Int, durMs: Long): MatrixTransformation {
@@ -571,6 +604,7 @@ internal fun exportVideoEffects(
     val list = mutableListOf<Effect>()
     list.addAll(geometryEffects(c))
     if (c.motionIdx != 0) list.add(motionEffect(c.motionIdx, c.trimmedMs))
+    if (c.keyframeEnabled) list.add(keyframeEffect(c))
     list.addAll(colorEffects(c))
     list.addAll(overlayEffects(context, c, watermark))
 
