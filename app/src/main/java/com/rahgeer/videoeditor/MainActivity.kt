@@ -77,6 +77,7 @@ fun EditorScreen() {
         ProjectBar(ed)
         TopBar(ed)
         PreviewArea(ed)
+        EditorHubBar(ed)
         TransportBar(ed)
         TimelineArea(ed)
         CutBar(ed)
