@@ -680,3 +680,118 @@ internal fun ColumnScope.ToolBar(ed: EditorCtx) {
         }
     }
 }
+
+
+@Composable
+internal fun EditorSideRail(ed: EditorCtx, modifier: Modifier = Modifier) {
+    with(ed) {
+        Column(
+            modifier = modifier
+                .background(Color(0xFF111723))
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            listOf(
+                Triple("▣", "Media", "media"),
+                Triple("♫", "Audio", "audio"),
+                Triple("T", "Text", "text"),
+                Triple("☻", "Stickers", "stickers"),
+                Triple("✦", "Effects", "effects"),
+                Triple("◉", "Filters", "filters"),
+                Triple("•••", "More", "more")
+            ).forEach { item ->
+                val selectedRail = when (item.third) {
+                    "media" -> activeTool == "میڈیا"
+                    "audio" -> activeTool == "موسیقی"
+                    "text" -> activeTool == "ٹیکسٹ شامل کریں"
+                    "stickers" -> activeTool == "اسٹیکرز"
+                    "effects" -> activeTool == "ایفیکٹس"
+                    "filters" -> activeTool == "فلٹرز"
+                    else -> activeTool == "تمام ٹولز"
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
+                        .heightIn(min = 48.dp, max = 68.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (selectedRail) NeonBrush else Color(0xFF202838))
+                        .clickable {
+                            when (item.third) {
+                                "media" -> pickVideos()
+                                "audio" -> activeTool = "موسیقی"
+                                "text" -> activeTool = "ٹیکسٹ شامل کریں"
+                                "stickers" -> activeTool = "اسٹیکرز"
+                                "effects" -> activeTool = "ایفیکٹس"
+                                "filters" -> activeTool = "فلٹرز"
+                                else -> activeTool = "تمام ٹولز"
+                            }
+                        }.padding(vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(item.first, color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(item.second, color = TextMain, fontSize = 9.sp, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
+    with(ed) {
+        Box(
+            modifier = modifier.background(Color(0xFF101622)),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier.size(166.dp).clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(Color(0xFF34354B), Color(0xFF171C2A))))
+                    .border(2.dp, Color(0xFF59627A), CircleShape)
+            ) {
+                Column(
+                    modifier = Modifier.align(Alignment.TopCenter).clickable { pickVideos() }.padding(top = 15.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("▣", color = TextMain, fontSize = 23.sp)
+                    Text("Media", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(
+                    modifier = Modifier.align(Alignment.CenterStart).clickable { activeTool = "ایفیکٹس" }.padding(start = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("▰", color = TextMain, fontSize = 22.sp)
+                    Text("Effect", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(
+                    modifier = Modifier.align(Alignment.CenterEnd).clickable { activeTool = "موسیقی" }.padding(end = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("♫", color = TextMain, fontSize = 23.sp)
+                    Text("Audio", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter).clickable { startVoiceoverRecording() }.padding(bottom = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("🎙", color = TextMain, fontSize = 21.sp)
+                    Text("REC", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    modifier = Modifier.align(Alignment.Center).size(54.dp).clip(CircleShape)
+                        .background(NeonBrush).border(2.dp, Color(0xFFB99BFF), CircleShape)
+                        .clickable { activeTool = "لیئر" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Layer", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("RAHGEER EDITOR", color = Color(0xFF9EA9C0), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
