@@ -70,6 +70,81 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                 }
 
                 when (activeTool) {
+                    "تمام ٹولز" -> {
+                        Text(
+                            "تمام ایڈیٹنگ ٹولز — دستیاب ٹول منتخب کریں",
+                            color = TextDim,
+                            fontSize = 12.sp
+                        )
+                        categories.forEach { category ->
+                            Text(
+                                "${category.icon}  ${category.label}",
+                                color = Gold,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                category.tools.forEach { tool ->
+                                    AssistChip(
+                                        onClick = {
+                                            if (tool.ready) onToolClick(tool)
+                                            else toast("${tool.label}: یہ سہولت ابھی مکمل فعال نہیں")
+                                        },
+                                        enabled = true,
+                                        label = {
+                                            Text(
+                                                tool.label + if (tool.ready) "" else " • زیرِ تیاری",
+                                                fontSize = 11.sp
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Text(tool.icon, fontSize = 13.sp)
+                                        },
+                                        colors = AssistChipDefaults.assistChipColors(
+                                            containerColor = if (tool.ready) Color(0xFF292344) else Color(0xFF30323A),
+                                            labelColor = if (tool.ready) TextMain else TextDim,
+                                            leadingIconContentColor = TextMain
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    "لیئر" -> {
+                        Text(
+                            "ویڈیو کے اوپر ٹیکسٹ، اسٹیکر، شکل یا تصویر شامل کریں۔",
+                            color = TextDim,
+                            fontSize = 12.sp
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                Tool("T", "ٹیکسٹ شامل کریں", true),
+                                Tool("😍", "اسٹیکرز", true),
+                                Tool("🙂", "ایموجی", true),
+                                Tool("🔷", "شکلیں", true),
+                                Tool("📷", "تصویر اوورلے", true),
+                                Tool("✏️", "ڈرائنگ", true),
+                                Tool("📰", "نیوز ٹکر", true)
+                            ).forEach { tool ->
+                                Button(
+                                    onClick = { onToolClick(tool) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF302653))
+                                ) {
+                                    Text("${tool.icon} ${tool.label}", color = TextMain, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+
                     "کاٹیں" -> if (cur != null) {
                         Text(
                             "پلے ہیڈ کو مطلوبہ جگہ پر رکھیں، پھر غیر ضروری حصہ ہٹائیں۔ یا ویڈیو کلپ کے سنہری کنارے کھینچ کر ٹرم کریں۔",
