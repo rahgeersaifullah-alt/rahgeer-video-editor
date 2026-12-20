@@ -412,6 +412,24 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 {}
                             )
                             SmallAction("⏮ شروع پر لائیں") { voiceoverOffsetMs = 0L }
+                            LabeledSlider(
+                                "آواز آہستہ شروع ہو: ${(voiceoverFadeInMs / 1000f).let { String.format("%.1f", it) }} سیکنڈ",
+                                voiceoverFadeInMs.toFloat(),
+                                0f..10000f,
+                                { voiceoverFadeInMs = it.toInt().coerceIn(0, 10000) },
+                                {}
+                            )
+                            LabeledSlider(
+                                "آواز آہستہ ختم ہو: ${(voiceoverFadeOutMs / 1000f).let { String.format("%.1f", it) }} سیکنڈ",
+                                voiceoverFadeOutMs.toFloat(),
+                                0f..10000f,
+                                { voiceoverFadeOutMs = it.toInt().coerceIn(0, 10000) },
+                                {}
+                            )
+                            SmallAction("↺ فِیڈ ری سیٹ") {
+                                voiceoverFadeInMs = 0
+                                voiceoverFadeOutMs = 0
+                            }
                             Text("وائس اوور ٹائم لائن میں منتخب مقام سے شروع ہوگا؛ پراجیکٹ محفوظ کرنے پر اس کی پوزیشن بھی محفوظ رہے گی۔", color = TextDim, fontSize = 11.sp)
                         }
                     }
