@@ -141,9 +141,11 @@ internal fun EditorCtx.freezeFrameAtPlayhead() {
         toast("پہلے ویڈیو چنیں")
         return
     }
-    val localMs = (playheadMs - startOf(selected)).coerceIn(0L, c.outDur.coerceAtLeast(1L) - 1L)
-    val sourceMs = (c.startFrac * c.durationMs + localMs * c.speed).toLong()
-        .coerceIn(0L, (c.endFrac * c.durationMs).toLong().coerceAtLeast(1L) - 1L)
+    // playheadMs and startOf() use the editor's source-timeline units.
+    // Do not multiply by playback speed here; doing so selects the wrong frame
+    // whenever the clip is sped up or slowed down.
+    val localMs = (playheadMs - startOf(selected)).coerceIn(0L, c.trimmedMs.coerceAtLeast(1L) - 1L)
+    val sourceMs = freezeFrameSourceTime(c.startFrac, c.endFrac, c.durationMs, localMs)
     val retriever = MediaMetadataRetriever()
     try {
         retriever.setDataSource(context, c.uri)
@@ -159,7 +161,7 @@ internal fun EditorCtx.freezeFrameAtPlayhead() {
         clips[selected] = c.copy(
             freezeFrameUri = Uri.fromFile(file),
             freezeFrameAtMs = localMs,
-            freezeFrameDurationMs = minOf(1000L, (c.outDur - localMs).coerceAtLeast(250L))
+            freezeFrameDurationMs = freezeFrameDurationWithinClip(c.trimmedMs, localMs, 1000L)
         )
         oldPath?.let { File(it).takeIf { f -> f.name.startsWith("rahgeer_freeze_") }?.delete() }
         applyPreview(clips[selected])
