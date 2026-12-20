@@ -714,7 +714,7 @@ internal fun EditorSideRail(ed: EditorCtx, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
                         .heightIn(min = 48.dp, max = 68.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selectedRail) NeonBrush else Color(0xFF202838))
+                        .then(if (selectedRail) Modifier.background(NeonBrush) else Modifier.background(Color(0xFF202838)))
                         .clickable {
                             when (item.third) {
                                 "media" -> pickVideos()
