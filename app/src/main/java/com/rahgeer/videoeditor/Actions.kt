@@ -552,7 +552,17 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
         .build()
     transformer = t
     exportState = 1
-    t.start(project, outFile.absolutePath)
+    try {
+        t.start(project, outFile.absolutePath)
+    } catch (e: Exception) {
+        // Some devices reject an encoder/output configuration synchronously,
+        // before Transformer can report an asynchronous onError callback.
+        try { outFile.delete() } catch (_: Exception) {}
+        transformer = null
+        exportFile = null
+        exportState = 3
+        exportMessage = "ایکسپورٹ شروع نہیں ہو سکا: ${e.localizedMessage ?: "ڈیوائس کی انکوڈنگ سیٹنگ دستیاب نہیں"}"
+    }
 }
 
 internal fun EditorCtx.cancelExport() {
