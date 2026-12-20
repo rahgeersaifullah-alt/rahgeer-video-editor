@@ -320,8 +320,10 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                         .build()
                 )
                 .build()
-            val effectFx = if (soundEffectVolume != 1f) {
-                listOf(AudioFxProcessor(soundEffectVolume.coerceIn(0f, 1.5f), 0, 0, 0, 0, effectDuration))
+            val effectFadeIn = soundEffectFadeInMs.coerceIn(0, effectDuration.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            val effectFadeOut = soundEffectFadeOutMs.coerceIn(0, effectDuration.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            val effectFx = if (soundEffectVolume != 1f || effectFadeIn > 0 || effectFadeOut > 0) {
+                listOf(AudioFxProcessor(soundEffectVolume.coerceIn(0f, 1.5f), 0, 0, effectFadeIn, effectFadeOut, effectDuration))
             } else emptyList()
             val effectEdited = EditedMediaItem.Builder(effectItem)
                 .setRemoveVideo(true)
