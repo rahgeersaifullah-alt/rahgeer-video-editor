@@ -248,6 +248,29 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
             .build()
         sequences.add(EditedMediaItemSequence(listOf(musicEdited)))
     }
+    val voice = voiceoverUri
+    if (!audioOnly && voice != null) {
+        val voiceDur = audioDurationMs(context, voice)
+        if (voiceDur > 0L) {
+            val voiceItem = MediaItem.Builder()
+                .setUri(voice)
+                .setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(0)
+                        .setEndPositionMs(voiceDur)
+                        .build()
+                )
+                .build()
+            val voiceFx = if (voiceoverVolume < 0.999f) {
+                listOf(AudioFxProcessor(voiceoverVolume.coerceIn(0f, 1.5f), 0, 0, 0, 0, voiceDur))
+            } else emptyList()
+            val voiceEdited = EditedMediaItem.Builder(voiceItem)
+                .setRemoveVideo(true)
+                .setEffects(Effects(voiceFx, emptyList()))
+                .build()
+            sequences.add(EditedMediaItemSequence(listOf(voiceEdited)))
+        }
+    }
     val project = Composition.Builder(sequences).build()
 
     val dir = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir
@@ -358,7 +381,7 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
                 toast("پہلے ویڈیو چنیں")
             }
         }
-        "سائز / ریشو", "موسیقی", "ٹرانزیشنز", "ایکسپورٹ سیٹنگ" -> activeTool = tool.label
+        "سائز / ریشو", "موسیقی", "وائس اوور", "ٹرانزیشنز", "ایکسپورٹ سیٹنگ" -> activeTool = tool.label
         "واٹر مارک" -> {
             watermark = !watermark
             toast(if (watermark) "واٹر مارک آن" else "واٹر مارک بند")
@@ -408,6 +431,13 @@ internal fun EditorCtx.onImagePicked(uri: Uri?) {
     if (uri != null && selected in clips.indices) {
         clips[selected] = clips[selected].copy(overlayUri = uri)
     }
+}
+
+internal fun EditorCtx.onVoiceoverPicked(uri: Uri?) {
+    if (uri == null) return
+    persistUris(context, listOf(uri))
+    voiceoverUri = uri
+    toast("وائس اوور ٹریک شامل ہو گیا")
 }
 
 internal fun EditorCtx.onMusicPicked(uri: Uri?) {
