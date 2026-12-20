@@ -1,7 +1,9 @@
 package com.rahgeer.videoeditor
 
 import android.net.Uri
-import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal data class SubtitleCue(
     val startMs: Long,
@@ -47,7 +49,7 @@ internal fun EditorCtx.onSubtitlePicked(uri: Uri?) {
         return
     }
     scope.launch {
-        val parsed = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val parsed = withContext(Dispatchers.IO) {
             try {
                 context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { parseSrt(it.readText()) }
                     ?: emptyList()
