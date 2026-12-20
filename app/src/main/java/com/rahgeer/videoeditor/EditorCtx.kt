@@ -85,7 +85,8 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     fun startVoiceoverRecording() {
         if (isRecordingVoiceover) return
         try {
-            val file = File(context.cacheDir, "rahgeer_voice_${System.currentTimeMillis()}.m4a")
+            val voiceDir = File(context.filesDir, "voiceovers").apply { mkdirs() }
+            val file = File(voiceDir, "rahgeer_voice_${System.currentTimeMillis()}.m4a")
             val recorder = MediaRecorder()
             recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
             recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
