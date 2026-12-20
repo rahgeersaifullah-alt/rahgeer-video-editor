@@ -81,8 +81,8 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
 
     lateinit var picker: ActivityResultLauncher<PickVisualMediaRequest>
     lateinit var imagePicker: ActivityResultLauncher<PickVisualMediaRequest>
-    lateinit var musicPicker: ActivityResultLauncher<String>
-    lateinit var voiceoverPicker: ActivityResultLauncher<String>
+    lateinit var musicPicker: ActivityResultLauncher<Array<String>>
+    lateinit var voiceoverPicker: ActivityResultLauncher<Array<String>>
     lateinit var subtitlePicker: ActivityResultLauncher<String>
     lateinit var recordAudioPermission: ActivityResultLauncher<String>
     var isRecordingVoiceover by mutableStateOf(false)
