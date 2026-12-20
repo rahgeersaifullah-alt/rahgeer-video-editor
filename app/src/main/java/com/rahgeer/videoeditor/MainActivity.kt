@@ -3,6 +3,7 @@
 package com.rahgeer.videoeditor
 
 import android.os.Bundle
+import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.collectLatest
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Bg)
@@ -88,7 +90,7 @@ fun EditorScreen() {
                             PreviewArea(ed)
                             TransportBar(ed)
                         }
-                        RadialToolMenu(ed, Modifier.width(184.dp).fillMaxHeight())
+                        RadialToolMenu(ed, Modifier.width(250.dp).fillMaxHeight())
                     }
                     TimelineArea(ed)
                     CutBar(ed)
