@@ -1,0 +1,74 @@
+package com.rahgeer.videoeditor
+
+import android.net.Uri
+import java.util.Locale
+
+internal data class SubtitleCue(
+    val startMs: Long,
+    val endMs: Long,
+    val text: String
+)
+
+private fun parseSrtTime(value: String): Long? {
+    val normalized = value.trim().replace(',', '.')
+    val match = Regex("""^(\d{1,2}):(\d{2}):(\d{2})\.(\d{1,3})$""").matchEntire(normalized)
+        ?: return null
+    val h = match.groupValues[1].toLongOrNull() ?: return null
+    val m = match.groupValues[2].toLongOrNull() ?: return null
+    val sec = match.groupValues[3].toLongOrNull() ?: return null
+    val millis = match.groupValues[4].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
+    if (m > 59 || sec > 59) return null
+    return ((h * 3600L + m * 60L + sec) * 1000L) + millis
+}
+
+internal fun parseSrt(content: String): List<SubtitleCue> {
+    val normalized = content.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
+    val blocks = normalized.trim().split(Regex("\n[ \t]*\n+"))
+    return blocks.mapNotNull { block ->
+        val lines = block.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
+        val timingIndex = lines.indexOfFirst { it.contains("-->") }
+        if (timingIndex < 0) return@mapNotNull null
+        val times = lines[timingIndex].split("-->")
+        if (times.size != 2) return@mapNotNull null
+        val start = parseSrtTime(times[0]) ?: return@mapNotNull null
+        val endToken = times[1].trim().split(Regex("\\s+")).firstOrNull() ?: return@mapNotNull null
+        val end = parseSrtTime(endToken) ?: return@mapNotNull null
+        val text = lines.drop(timingIndex + 1).joinToString("\n").trim()
+        if (end <= start || text.isEmpty()) return@mapNotNull null
+        SubtitleCue(start, end, text)
+    }.sortedBy { it.startMs }
+}
+
+internal fun EditorCtx.onSubtitlePicked(uri: Uri?) {
+    if (uri == null) return
+    val index = selected
+    if (index !in clips.indices) {
+        toast("پہلے ویڈیو کلپ منتخب کریں")
+        return
+    }
+    scope.launch {
+        val parsed = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { parseSrt(it.readText()) }
+                    ?: emptyList()
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        if (index !in clips.indices) return@launch
+        if (parsed.isEmpty()) {
+            toast("درست SRT فائل نہیں ملی؛ فائل کا فارمیٹ چیک کریں")
+            return@launch
+        }
+        val duration = clips[index].trimmedMs
+        val valid = parsed.filter { it.startMs < duration && it.endMs > 0L }
+            .map { it.copy(startMs = it.startMs.coerceAtLeast(0L), endMs = it.endMs.coerceAtMost(duration)) }
+            .filter { it.endMs > it.startMs }
+        if (valid.isEmpty()) {
+            toast("سب ٹائٹل کے اوقات منتخب کلپ کی مدت سے باہر ہیں")
+            return@launch
+        }
+        clips[index] = clips[index].copy(subtitles = valid)
+        toast("${valid.size} سب ٹائٹلز کلپ میں شامل ہو گئے")
+    }
+}
