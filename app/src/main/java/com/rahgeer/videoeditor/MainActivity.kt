@@ -96,7 +96,7 @@ fun EditorScreen() {
                             .fillMaxWidth()
                             .background(Color(0xFF0B0E17))
                     ) {
-                        EditorSideRail(ed, Modifier.width(66.dp).fillMaxHeight())
+                        EditorSideRail(ed, Modifier.width(54.dp).fillMaxHeight())
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -119,7 +119,7 @@ fun EditorScreen() {
                                     PreviewArea(ed)
                                     TransportBar(ed)
                                 }
-                                RadialToolMenu(ed, Modifier.width(172.dp).fillMaxHeight())
+                                RadialToolMenu(ed, Modifier.width(148.dp).fillMaxHeight())
                             }
                             Column(
                                 modifier = Modifier
