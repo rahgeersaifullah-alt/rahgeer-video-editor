@@ -59,6 +59,9 @@ fun EditorScreen() {
     ed.musicPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri -> ed.onMusicPicked(uri) }
+    ed.subtitlePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri -> ed.onSubtitlePicked(uri) }
 
     EditorEffects(ed)
 
