@@ -167,6 +167,24 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
         return acc
     }
 
+    // Convert the editor's source-time timeline position to the exported
+    // timeline, accounting for each clip's playback speed.
+    fun outputTimeAtTimelinePosition(positionMs: Long): Long {
+        var remaining = positionMs.coerceIn(0L, totalTrimmed())
+        var output = 0L
+        for (clip in clips) {
+            val sourceDuration = clip.trimmedMs
+            if (remaining >= sourceDuration) {
+                output += clip.outDur
+                remaining -= sourceDuration
+            } else {
+                output += (remaining / clip.speed).toLong()
+                break
+            }
+        }
+        return output.coerceIn(0L, clips.sumOf { it.outDur })
+    }
+
     fun locate(g: Long): Pair<Int, Long> {
         var acc = 0L
         for (i in clips.indices) {
