@@ -127,40 +127,47 @@ private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject
 private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
     val img = o.optString("overlayUri", "")
     val drawFile = o.optString("drawing", "")
+    val startFrac = o.optDouble("startFrac", 0.0).toFloat().coerceIn(0f, 1f)
+    val endFrac = o.optDouble("endFrac", 1.0).toFloat().coerceIn(startFrac, 1f)
+    val draw = if (drawFile.isNotEmpty() && File(drawFile).name == drawFile) {
+        File(dir, drawFile).takeIf { it.canonicalFile.parentFile == dir.canonicalFile }
+            ?.takeIf { it.isFile && it.length() > 0L }
+            ?.let { BitmapFactory.decodeFile(it.absolutePath) }
+    } else null
     return base.copy(
-        startFrac = o.optDouble("startFrac", 0.0).toFloat(),
-        endFrac = o.optDouble("endFrac", 1.0).toFloat(),
-        speed = o.optDouble("speed", 1.0).toFloat(),
-        rotation = o.optInt("rotation", 0),
-        cropIdx = o.optInt("cropIdx", 0),
-        filterIdx = o.optInt("filterIdx", 0),
-        lookIdx = o.optInt("lookIdx", 0),
-        brightness = o.optDouble("brightness", 0.0).toFloat(),
-        contrast = o.optDouble("contrast", 0.0).toFloat(),
-        saturation = o.optDouble("saturation", 0.0).toFloat(),
+        startFrac = startFrac,
+        endFrac = if (endFrac > startFrac) endFrac else 1f.coerceAtMost(startFrac + 0.001f),
+        speed = o.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 3f),
+        rotation = ((o.optInt("rotation", 0) % 360) + 360) % 360,
+        cropIdx = o.optInt("cropIdx", 0).coerceIn(cropRatios.indices),
+        filterIdx = o.optInt("filterIdx", 0).coerceIn(filterNames.indices),
+        lookIdx = o.optInt("lookIdx", 0).coerceIn(lookNames.indices),
+        brightness = o.optDouble("brightness", 0.0).toFloat().coerceIn(-0.5f, 0.5f),
+        contrast = o.optDouble("contrast", 0.0).toFloat().coerceIn(-0.5f, 0.5f),
+        saturation = o.optDouble("saturation", 0.0).toFloat().coerceIn(-100f, 100f),
         blurSigma = o.optDouble("blurSigma", 0.0).toFloat().coerceIn(0f, 24f),
-        pitchIdx = o.optInt("pitchIdx", 1),
-        volume = o.optDouble("volume", 1.0).toFloat(),
-        eqIdx = o.optInt("eqIdx", 0),
-        gateIdx = o.optInt("gateIdx", 0),
-        fadeInIdx = o.optInt("fadeInIdx", 0),
-        fadeOutIdx = o.optInt("fadeOutIdx", 0),
+        pitchIdx = o.optInt("pitchIdx", 1).coerceIn(pitchValues.indices),
+        volume = o.optDouble("volume", 1.0).toFloat().coerceIn(0f, 2f),
+        eqIdx = o.optInt("eqIdx", 0).coerceIn(eqNames.indices),
+        gateIdx = o.optInt("gateIdx", 0).coerceIn(gateNames.indices),
+        fadeInIdx = o.optInt("fadeInIdx", 0).coerceIn(fadeMs.indices),
+        fadeOutIdx = o.optInt("fadeOutIdx", 0).coerceIn(fadeMs.indices),
         fadeWhite = o.optBoolean("fadeWhite", false),
-        opacity = o.optDouble("opacity", 1.0).toFloat(),
-        motionIdx = o.optInt("motionIdx", 0),
+        opacity = o.optDouble("opacity", 1.0).toFloat().coerceIn(0.1f, 1f),
+        motionIdx = o.optInt("motionIdx", 0).coerceIn(motionNames.indices),
         grain = o.optBoolean("grain", false),
         text = o.optString("text", ""),
-        textPos = o.optInt("textPos", 2),
-        textColorIdx = o.optInt("textColorIdx", 0),
-        textAnimIdx = o.optInt("textAnimIdx", 0),
-        fontIdx = o.optInt("fontIdx", 0),
+        textPos = o.optInt("textPos", 2).coerceIn(textPosY.indices),
+        textColorIdx = o.optInt("textColorIdx", 0).coerceIn(colorValues.indices),
+        textAnimIdx = o.optInt("textAnimIdx", 0).coerceIn(animNames.indices),
+        fontIdx = o.optInt("fontIdx", 0).coerceIn(0, fontDefs.size),
         sticker = o.optString("sticker", ""),
-        stickerPos = o.optInt("stickerPos", 0),
+        stickerPos = o.optInt("stickerPos", 0).coerceIn(cornerX.indices),
         shape = o.optString("shape", ""),
-        shapeColorIdx = o.optInt("shapeColorIdx", 1),
-        shapePos = o.optInt("shapePos", 1),
-        frameIdx = o.optInt("frameIdx", 0),
-        imagePos = o.optInt("imagePos", 3),
+        shapeColorIdx = o.optInt("shapeColorIdx", 1).coerceIn(colorValues.indices),
+        shapePos = o.optInt("shapePos", 1).coerceIn(cornerX.indices),
+        frameIdx = o.optInt("frameIdx", 0).coerceIn(frameNames.indices),
+        imagePos = o.optInt("imagePos", 3).coerceIn(cornerX.indices),
         subtitles = (o.optJSONArray("subtitles") ?: JSONArray()).let { arr ->
             (0 until arr.length()).mapNotNull { index ->
                 val cue = arr.optJSONObject(index) ?: return@mapNotNull null
@@ -171,7 +178,7 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
             }
         },
         overlayUri = if (img.isNotEmpty()) Uri.parse(img) else null,
-        drawing = if (drawFile.isNotEmpty()) BitmapFactory.decodeFile(File(dir, drawFile).absolutePath) else null
+        drawing = draw
     )
 }
 
@@ -476,6 +483,11 @@ internal fun ProjectHost(ed: EditorCtx) {
                 ed.voiceoverOffsetMs,
                 ed.voiceoverFadeInMs,
                 ed.voiceoverFadeOutMs,
+                ed.soundEffectUri,
+                ed.soundEffectVolume,
+                ed.soundEffectOffsetMs,
+                ed.soundEffectFadeInMs,
+                ed.soundEffectFadeOutMs,
                 TickerSettings.enabled,
                 TickerSettings.text,
                 TickerSettings.label,
@@ -592,10 +604,13 @@ internal fun ProjectHost(ed: EditorCtx) {
                         if (n.isEmpty()) {
                             ed.toast("نام خالی نہیں ہو سکتا")
                         } else {
-                            ps.name = n
-                            ed.saveProject(n)
-                            ps.showName = false
-                            ed.toast("محفوظ ہو گیا: $n")
+                            if (ed.saveProject(n)) {
+                                ps.name = n
+                                ps.showName = false
+                                ed.toast("محفوظ ہو گیا: $n")
+                            } else {
+                                ed.toast("پراجیکٹ محفوظ نہیں ہو سکا، دوبارہ کوشش کریں")
+                            }
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Accent),
