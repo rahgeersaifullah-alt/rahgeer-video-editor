@@ -520,6 +520,46 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         }
                     }
 
+                    "ساؤنڈ ایفیکٹس" -> {
+                        Text(
+                            if (soundEffectUri != null) "✅ ساؤنڈ ایفیکٹ منتخب ہے" else "ویڈیو میں کلک، دروازہ، دھماکے کے بجائے محفوظ عمومی صوتی اثرات یا دوسری مختصر آڈیو فائل شامل کریں۔",
+                            color = TextMain,
+                            fontSize = 13.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { musicPicker.launch("audio/*") },
+                                colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                            ) { Text("🔊 ساؤنڈ ایفیکٹ چنیں", color = TextMain) }
+                            if (soundEffectUri != null) {
+                                SmallAction("🗑️ ہٹائیں") {
+                                    soundEffectUri = null
+                                    soundEffectOffsetMs = 0L
+                                }
+                            }
+                        }
+                        if (soundEffectUri != null) {
+                            LabeledSlider(
+                                "ساؤنڈ ایفیکٹ کی آواز ${(soundEffectVolume * 100).toInt()}%",
+                                soundEffectVolume,
+                                0f..1.5f,
+                                { soundEffectVolume = it },
+                                {}
+                            )
+                            val maxEffectOffset = totalTrimmed().coerceAtLeast(0L)
+                            soundEffectOffsetMs = soundEffectOffsetMs.coerceIn(0L, maxEffectOffset)
+                            LabeledSlider(
+                                "ٹائم لائن میں آغاز: ${(soundEffectOffsetMs / 1000f).let { String.format("%.1f", it) }} سیکنڈ",
+                                soundEffectOffsetMs.toFloat(),
+                                0f..maxEffectOffset.toFloat().coerceAtLeast(1f),
+                                { soundEffectOffsetMs = it.toLong().coerceIn(0L, maxEffectOffset) },
+                                {}
+                            )
+                            SmallAction("⏮ پلے ہیڈ کے آغاز پر لائیں") { soundEffectOffsetMs = 0L }
+                            Text("یہ آڈیو ویڈیو کی اصل آواز، موسیقی اور وائس اوور کے ساتھ الگ ٹریک پر مکس ہوگی۔", color = TextDim, fontSize = 11.sp)
+                        }
+                    }
+
                     "وائس اوور" -> {
                         Text(
                             if (voiceoverUri != null) "✅ وائس اوور ٹریک منتخب ہے" else "اپنی ریکارڈ کی ہوئی آواز یا وائس میمو درآمد کریں۔",
