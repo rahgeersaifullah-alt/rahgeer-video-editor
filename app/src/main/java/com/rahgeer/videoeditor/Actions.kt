@@ -641,10 +641,25 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
     }
 }
 
-internal fun EditorCtx.isActive(tool: Tool): Boolean = when (tool.label) {
-    "واٹر مارک" -> watermark
-    "خاموش کریں" -> muteAll
-    else -> activeTool == tool.label
+internal fun EditorCtx.isActive(tool: Tool): Boolean {
+    val canonical = when (tool.label) {
+        "Cut" -> "کاٹیں"
+        "Split" -> "تقسیم"
+        "Speed" -> "رفتار"
+        "Crop" -> "کراپ"
+        "Rotate" -> "گھمائیں"
+        "Adjust" -> "رنگ درست کریں"
+        "Filter" -> "فلٹرز"
+        "Effect" -> "ایفیکٹس"
+        "Ratio" -> "سائز / ریشو"
+        "Delete" -> "حذف"
+        else -> tool.label
+    }
+    return when (canonical) {
+        "واٹر مارک" -> watermark
+        "خاموش کریں" -> muteAll
+        else -> activeTool == canonical
+    }
 }
 
 internal fun EditorCtx.onVideosPicked(uris: List<Uri>) {
