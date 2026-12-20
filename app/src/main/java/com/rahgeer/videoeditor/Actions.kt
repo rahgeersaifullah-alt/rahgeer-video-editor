@@ -568,8 +568,24 @@ internal fun EditorCtx.cancelExport() {
 
 internal fun EditorCtx.onToolClick(tool: Tool) {
     val needsClip = selected in clips.indices
-    if (tool.label != "نیوز ٹکر") TickerSettings.shown = false
-    when (tool.label) {
+    // The visible KineMaster-style toolbar uses short English labels. Convert
+    // them to the editor's canonical Urdu action IDs before dispatching so the
+    // buttons open the same real tools as the full tool catalogue.
+    val action = when (tool.label) {
+        "Cut" -> "کاٹیں"
+        "Split" -> "تقسیم"
+        "Speed" -> "رفتار"
+        "Crop" -> "کراپ"
+        "Rotate" -> "گھمائیں"
+        "Adjust" -> "رنگ درست کریں"
+        "Filter" -> "فلٹرز"
+        "Effect" -> "ایفیکٹس"
+        "Ratio" -> "سائز / ریشو"
+        "Delete" -> "حذف"
+        else -> tool.label
+    }
+    if (action != "نیوز ٹکر") TickerSettings.shown = false
+    when (action) {
         "نیوز ٹکر" -> {
             activeTool = ""
             TickerSettings.shown = true
