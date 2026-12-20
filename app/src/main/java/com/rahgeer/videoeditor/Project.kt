@@ -232,6 +232,8 @@ internal fun EditorCtx.saveProject(name: String, list: List<Clip> = clips.toList
         soundEffectUri?.let { root.put("soundEffectUri", it.toString()) }
         root.put("soundEffectVolume", soundEffectVolume.toDouble())
         root.put("soundEffectOffsetMs", soundEffectOffsetMs)
+        root.put("soundEffectFadeInMs", soundEffectFadeInMs)
+        root.put("soundEffectFadeOutMs", soundEffectFadeOutMs)
         val t = JSONObject()
         t.put("enabled", TickerSettings.enabled)
         t.put("text", TickerSettings.text)
@@ -280,6 +282,8 @@ internal fun EditorCtx.newProject() {
     soundEffectUri = null
     soundEffectVolume = 1f
     soundEffectOffsetMs = 0L
+    soundEffectFadeInMs = 0
+    soundEffectFadeOutMs = 0
     muteAll = false
     watermark = false
     transitionIdx = 0
@@ -357,6 +361,8 @@ internal fun EditorCtx.openProject(name: String) {
         soundEffectUri = if (soundEffect.isNotEmpty()) Uri.parse(soundEffect) else null
         soundEffectVolume = root.optDouble("soundEffectVolume", 1.0).toFloat().coerceIn(0f, 1.5f)
         soundEffectOffsetMs = root.optLong("soundEffectOffsetMs", 0L).coerceAtLeast(0L)
+        soundEffectFadeInMs = root.optInt("soundEffectFadeInMs", 0).coerceIn(0, 10000)
+        soundEffectFadeOutMs = root.optInt("soundEffectFadeOutMs", 0).coerceIn(0, 10000)
         val t = root.optJSONObject("ticker")
         if (t != null) {
             TickerSettings.enabled = t.optBoolean("enabled", true)
