@@ -691,8 +691,8 @@ internal fun EditorSideRail(ed: EditorCtx, modifier: Modifier = Modifier) {
                     else -> activeTool == "تمام ٹولز"
                 }
                 Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
-                        .heightIn(min = 48.dp, max = 68.dp)
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                        .heightIn(min = 38.dp, max = 68.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .then(if (selectedRail) Modifier.background(NeonBrush) else Modifier.background(Color(0xFF202838)))
                         .clickable {
@@ -725,7 +725,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier.size(226.dp).clip(CircleShape)
+                modifier = Modifier.size(178.dp).clip(CircleShape)
                     .background(Brush.radialGradient(listOf(Color(0xFF34354B), Color(0xFF171C2A))))
                     .border(2.dp, Color(0xFF59627A), CircleShape)
             ) {
@@ -760,12 +760,12 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                     Text("REC", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
-                    modifier = Modifier.align(Alignment.Center).size(76.dp).clip(CircleShape)
+                    modifier = Modifier.align(Alignment.Center).size(60.dp).clip(CircleShape)
                         .background(NeonBrush).border(2.dp, Color(0xFFB99BFF), CircleShape)
                         .clickable { activeTool = "لیئر" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Layer", color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Layer", color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
             Column(
