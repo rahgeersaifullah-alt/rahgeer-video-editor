@@ -327,6 +327,25 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         ChipRow(motionNames, cur.motionIdx) { clips[selected] = cur.copy(motionIdx = it) }
                     }
 
+                    "کی فریم" -> if (cur != null) {
+                        Text("کلپ کے آغاز اور اختتام پر زوم اور افقی حرکت مقرر کریں۔ تبدیلی پریویو اور ایکسپورٹ دونوں میں شامل ہوگی۔", color = TextDim, fontSize = 11.sp)
+                        ChipRow(listOf("بند", "آن"), if (cur.keyframeEnabled) 1 else 0) {
+                            updateClip(cur.copy(keyframeEnabled = it == 1))
+                        }
+                        LabeledSlider("ابتدائی زوم", cur.keyframeStartScale, 1f..2f,
+                            { updateClip(cur.copy(keyframeStartScale = it)) },
+                            { applyPreview(clips[selected]) })
+                        LabeledSlider("آخری زوم", cur.keyframeEndScale, 1f..2f,
+                            { updateClip(cur.copy(keyframeEndScale = it)) },
+                            { applyPreview(clips[selected]) })
+                        LabeledSlider("ابتدائی افقی پوزیشن", cur.keyframeStartX, -0.5f..0.5f,
+                            { updateClip(cur.copy(keyframeStartX = it)) },
+                            { applyPreview(clips[selected]) })
+                        LabeledSlider("آخری افقی پوزیشن", cur.keyframeEndX, -0.5f..0.5f,
+                            { updateClip(cur.copy(keyframeEndX = it)) },
+                            { applyPreview(clips[selected]) })
+                    }
+
                     "فلم گرین" -> if (cur != null) {
                         ChipRow(listOf("بند", "آن"), if (cur.grain) 1 else 0) {
                             clips[selected] = cur.copy(grain = it == 1)
