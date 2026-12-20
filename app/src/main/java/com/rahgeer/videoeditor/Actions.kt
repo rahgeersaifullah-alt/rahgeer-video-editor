@@ -590,7 +590,9 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
             activeTool = ""
             TickerSettings.shown = true
         }
-        "کاٹیں" -> toast(tool.hint)
+        "کاٹیں" -> {
+            if (needsClip) activeTool = action else toast("پہلے ویڈیو چنیں")
+        }
         "تقسیم" -> splitAtPlayhead()
         "بائیں حذف" -> trimAtPlayhead(true)
         "دائیں حذف" -> trimAtPlayhead(false)
@@ -604,7 +606,7 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
         "شکلیں", "تصویر اوورلے", "وائس چینجر", "آواز کی سطح", "ایکولائزر",
         "شور ہٹائیں", "فیڈ اِن / آؤٹ", "موشن ایفیکٹ", "فلم گرین",
         "بلر", "شفافیت / بلینڈ", "کی فریم" -> {
-            if (needsClip) activeTool = tool.label else toast("پہلے ویڈیو چنیں")
+            if (needsClip) activeTool = action else toast("پہلے ویڈیو چنیں")
         }
         "ڈرائنگ" -> {
             if (needsClip) {
