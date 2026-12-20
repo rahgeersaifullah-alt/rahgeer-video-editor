@@ -4,6 +4,7 @@ package com.rahgeer.videoeditor
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Environment
 import androidx.media3.common.MediaItem
@@ -131,6 +132,44 @@ internal fun EditorCtx.downloadFonts() {
             "$ok/${fontDefs.size} فونٹس ملے، انٹرنیٹ چیک کریں"
         }
         downloadingFonts = false
+    }
+}
+
+internal fun EditorCtx.freezeFrameAtPlayhead() {
+    val c = clips.getOrNull(selected)
+    if (c == null) {
+        toast("پہلے ویڈیو چنیں")
+        return
+    }
+    // playheadMs and startOf() use the editor's source-timeline units.
+    // Do not multiply by playback speed here; doing so selects the wrong frame
+    // whenever the clip is sped up or slowed down.
+    val localMs = (playheadMs - startOf(selected)).coerceIn(0L, c.trimmedMs.coerceAtLeast(1L) - 1L)
+    val sourceMs = freezeFrameSourceTime(c.startFrac, c.endFrac, c.durationMs, localMs)
+    val retriever = MediaMetadataRetriever()
+    try {
+        retriever.setDataSource(context, c.uri)
+        val frame = retriever.getFrameAtTime(sourceMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST)
+            ?: throw IllegalStateException("فریم حاصل نہیں ہو سکا")
+        val file = File(context.cacheDir, "rahgeer_freeze_${System.nanoTime()}.png")
+        file.outputStream().use { out ->
+            if (!frame.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                throw java.io.IOException("فریم محفوظ نہیں ہو سکا")
+            }
+        }
+        val oldPath = c.freezeFrameUri?.takeIf { it.scheme == "file" }?.path
+        clips[selected] = c.copy(
+            freezeFrameUri = Uri.fromFile(file),
+            freezeFrameAtMs = localMs,
+            freezeFrameDurationMs = freezeFrameDurationWithinClip(c.trimmedMs, localMs, 1000L)
+        )
+        oldPath?.let { File(it).takeIf { f -> f.name.startsWith("rahgeer_freeze_") }?.delete() }
+        applyPreview(clips[selected])
+        toast("فریز فریم شامل ہو گیا، اب مدت منتخب کریں")
+    } catch (e: Exception) {
+        toast("فریز فریم نہیں بن سکا: ${e.message ?: "نامعلوم خرابی"}")
+    } finally {
+        retriever.release()
     }
 }
 
