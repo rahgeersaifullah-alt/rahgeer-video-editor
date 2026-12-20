@@ -272,8 +272,10 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                     .build()
             )
             .build()
-        val musicAudioFx = if (musicVolume < 0.999f) {
-            listOf(AudioFxProcessor(musicVolume.coerceIn(0f, 1.5f), 0, 0, 0, 0, endMs))
+        val musicFadeIn = musicFadeInMs.coerceIn(0, endMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        val musicFadeOut = musicFadeOutMs.coerceIn(0, endMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        val musicAudioFx = if (musicVolume != 1f || musicFadeIn > 0 || musicFadeOut > 0) {
+            listOf(AudioFxProcessor(musicVolume.coerceIn(0f, 1.5f), 0, 0, musicFadeIn, musicFadeOut, endMs))
         } else {
             emptyList()
         }

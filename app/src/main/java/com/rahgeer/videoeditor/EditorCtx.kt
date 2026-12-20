@@ -44,6 +44,8 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var watermark by mutableStateOf(false)
     var musicUri by mutableStateOf<Uri?>(null)
     var musicVolume by mutableFloatStateOf(0.8f)
+    var musicFadeInMs by mutableIntStateOf(0)
+    var musicFadeOutMs by mutableIntStateOf(0)
     var voiceoverUri by mutableStateOf<Uri?>(null)
     var voiceoverVolume by mutableFloatStateOf(1f)
     var voiceoverOffsetMs by mutableLongStateOf(0L)
