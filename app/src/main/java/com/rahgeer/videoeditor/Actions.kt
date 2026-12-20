@@ -370,7 +370,13 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     if (!audioOnly && voice != null) {
         val totalVideoDuration = clips.sumOf { it.outDur }
         val voiceOffset = outputTimeAtTimelinePosition(voiceoverOffsetMs).coerceIn(0L, totalVideoDuration)
-        val voiceDur = minOf(audioDurationMs(context, voice), totalVideoDuration - voiceOffset)
+        val remainingVoiceDuration = totalVideoDuration - voiceOffset
+        val sourceVoiceDuration = audioDurationMs(context, voice)
+        val voiceDur = if (sourceVoiceDuration > 0L) {
+            minOf(sourceVoiceDuration, remainingVoiceDuration)
+        } else {
+            remainingVoiceDuration
+        }
         if (voiceDur > 0L) {
             val voiceItem = MediaItem.Builder()
                 .setUri(voice)
@@ -411,6 +417,8 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
 
     exportProgress = 0f
     exportMessage = ""
+    exportCancelled = false
+    exportFile = outFile
     lastExportIsAudio = audioOnly
 
     // Export profiles use practical H.264 target bitrates. Higher frame-rate
@@ -450,8 +458,15 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
         .addListener(object : Transformer.Listener {
             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                 cleanupExportSilenceFiles(context)
+                if (exportCancelled) {
+                    outFile.delete()
+                    exportFile = null
+                    transformer = null
+                    exportState = 0
+                    return
+                }
                 exportProgress = 100f
-                exportState = 2
+                exportState = 4
                 scope.launch {
                     val saved = withContext(Dispatchers.IO) {
                         saveToGallery(context, outFile, audioOnly)
@@ -463,6 +478,9 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                     } else {
                         "فائل اس جگہ محفوظ ہوئی:\n${outFile.absolutePath}"
                     }
+                    exportFile = null
+                    transformer = null
+                    exportState = 2
                 }
             }
 
@@ -472,6 +490,15 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                 exportException: ExportException
             ) {
                 cleanupExportSilenceFiles(context)
+                if (exportCancelled) {
+                    outFile.delete()
+                    exportFile = null
+                    transformer = null
+                    exportState = 0
+                    return
+                }
+                exportFile = null
+                transformer = null
                 exportState = 3
                 exportMessage = "ایکسپورٹ میں مسئلہ پیش آیا"
             }
@@ -480,6 +507,24 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     transformer = t
     exportState = 1
     t.start(project, outFile.absolutePath)
+}
+
+internal fun EditorCtx.cancelExport() {
+    if (exportState != 1) return
+    exportCancelled = true
+    try {
+        transformer?.cancel()
+    } catch (_: Exception) {
+    }
+    exportFile?.let { file ->
+        try { file.delete() } catch (_: Exception) {}
+    }
+    cleanupExportSilenceFiles(context)
+    transformer = null
+    exportFile = null
+    exportState = 0
+    exportProgress = 0f
+    exportMessage = "ایکسپورٹ منسوخ کر دیا گیا"
 }
 
 internal fun EditorCtx.onToolClick(tool: Tool) {
