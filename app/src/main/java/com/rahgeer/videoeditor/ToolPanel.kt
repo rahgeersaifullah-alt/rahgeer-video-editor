@@ -556,6 +556,11 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 {}
                             )
                             SmallAction("⏮ پلے ہیڈ کے آغاز پر لائیں") { soundEffectOffsetMs = 0L }
+                            Text("فیڈ اِن", color = TextDim, fontSize = 11.sp)
+                            ChipRow(fadeNames, fadeMs.indexOf(soundEffectFadeInMs).coerceAtLeast(0)) { soundEffectFadeInMs = fadeMs[it] }
+                            Text("فیڈ آؤٹ", color = TextDim, fontSize = 11.sp)
+                            ChipRow(fadeNames, fadeMs.indexOf(soundEffectFadeOutMs).coerceAtLeast(0)) { soundEffectFadeOutMs = fadeMs[it] }
+                            SmallAction("↺ ساؤنڈ ایفیکٹ فیڈ ری سیٹ") { soundEffectFadeInMs = 0; soundEffectFadeOutMs = 0 }
                             Text("یہ آڈیو ویڈیو کی اصل آواز، موسیقی اور وائس اوور کے ساتھ الگ ٹریک پر مکس ہوگی۔", color = TextDim, fontSize = 11.sp)
                         }
                     }
