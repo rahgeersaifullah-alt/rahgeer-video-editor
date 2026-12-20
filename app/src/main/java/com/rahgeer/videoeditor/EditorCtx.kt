@@ -55,6 +55,8 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var soundEffectUri by mutableStateOf<Uri?>(null)
     var soundEffectVolume by mutableFloatStateOf(1f)
     var soundEffectOffsetMs by mutableLongStateOf(0L)
+    var soundEffectFadeInMs by mutableIntStateOf(0)
+    var soundEffectFadeOutMs by mutableIntStateOf(0)
     var lastExportUri by mutableStateOf<Uri?>(null)
     var lastExportIsAudio by mutableStateOf(false)
 
