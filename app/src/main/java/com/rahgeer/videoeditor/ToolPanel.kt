@@ -21,7 +21,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 
-private fun shiftSubtitleCue(cue: SubtitleCue, deltaMs: Long, maxDurationMs: Long): SubtitleCue? {
+internal fun shiftSubtitleCue(cue: SubtitleCue, deltaMs: Long, maxDurationMs: Long): SubtitleCue? {
     val duration = maxDurationMs.coerceAtLeast(0L)
     val cueDuration = cue.endMs - cue.startMs
     if (cue.startMs < 0L || cueDuration <= 0L || cueDuration > duration) return null
