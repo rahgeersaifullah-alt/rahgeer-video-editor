@@ -261,7 +261,7 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     val music = musicUri
     if (!audioOnly && music != null) {
         val totalOut = clips.sumOf { it.outDur }
-        val musicOffset = musicOffsetMs.coerceIn(0L, totalOut)
+        val musicOffset = outputTimeAtTimelinePosition(musicOffsetMs).coerceIn(0L, totalOut)
         val remainingOut = totalOut - musicOffset
         val sourceMusicDur = audioDurationMs(context, music)
         val musicDur = if (sourceMusicDur > 0L) minOf(sourceMusicDur, remainingOut) else remainingOut
@@ -303,7 +303,7 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     val voice = voiceoverUri
     if (!audioOnly && voice != null) {
         val totalVideoDuration = clips.sumOf { it.outDur }
-        val voiceOffset = voiceoverOffsetMs.coerceIn(0L, totalVideoDuration)
+        val voiceOffset = outputTimeAtTimelinePosition(voiceoverOffsetMs).coerceIn(0L, totalVideoDuration)
         val voiceDur = minOf(audioDurationMs(context, voice), totalVideoDuration - voiceOffset)
         if (voiceDur > 0L) {
             val voiceItem = MediaItem.Builder()
