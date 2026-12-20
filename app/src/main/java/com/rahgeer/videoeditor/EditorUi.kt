@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 
 private val NeonBrush = Brush.horizontalGradient(listOf(Color(0xFF8E44FF), Color(0xFF3D5AFE)))
@@ -233,11 +234,16 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
+                    val (previewClipIndex, previewLocalMs) = locate(playheadMs.coerceAtMost(totalTrimmed()))
+                    val previewClip = clips.getOrNull(previewClipIndex)
+                    val previewAspect = previewClip?.let {
+                        previewAspectRatio(it.width, it.height, it.rotation, it.cropIdx)
+                    } ?: (16f / 9f)
                     val frameWidth = minOf(
                         maxWidth - 12.dp,
-                        (maxHeight - 12.dp) * (16f / 9f)
+                        (maxHeight - 12.dp) * previewAspect
                     ).coerceAtLeast(1.dp)
-                    val frameHeight = (frameWidth * 9f / 16f).coerceAtLeast(1.dp)
+                    val frameHeight = (frameWidth / previewAspect).coerceAtLeast(1.dp)
                     Box(
                         modifier = Modifier
                             .width(frameWidth)
@@ -250,13 +256,14 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                             factory = { ctx ->
                                 PlayerView(ctx).apply {
                                     useController = false
+                                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                                    keepContentOnPlayerReset = true
                                     player = exoPlayer
                                 }
                             },
                             modifier = Modifier.fillMaxSize()
                         )
-                        val (previewClipIndex, previewLocalMs) = locate(playheadMs.coerceAtMost(totalTrimmed()))
-                        val previewClip = clips.getOrNull(previewClipIndex)
                         val previewSubtitle = previewClip?.let { clip ->
                             val clipTimeMs = (previewLocalMs / clip.speed.coerceAtLeast(0.01f)).toLong()
                             clip.subtitles.firstOrNull { cue ->
