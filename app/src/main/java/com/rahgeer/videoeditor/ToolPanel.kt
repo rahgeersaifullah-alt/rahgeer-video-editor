@@ -471,7 +471,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { musicPicker.launch("audio/*") },
+                                onClick = { musicPicker.launch(arrayOf("audio/*")) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent)
                             ) {
                                 Text("🎵 گانا / آڈیو چنیں", color = TextMain)
@@ -528,7 +528,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { musicPicker.launch("audio/*") },
+                                onClick = { musicPicker.launch(arrayOf("audio/*")) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent)
                             ) { Text("🔊 ساؤنڈ ایفیکٹ چنیں", color = TextMain) }
                             if (soundEffectUri != null) {
@@ -575,7 +575,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent)
                              ) { Text(if (isRecordingVoiceover) "⏹ ریکارڈنگ بند کریں" else "🎙 آواز ریکارڈ کریں", color = TextMain) }
                             Button(
-                                onClick = { voiceoverPicker.launch("audio/*") },
+                                onClick = { voiceoverPicker.launch(arrayOf("audio/*")) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2450))
                             ) { Text("فائل درآمد", color = TextMain) }
                             if (voiceoverUri != null) {
