@@ -300,6 +300,47 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
             sequences.add(EditedMediaItemSequence(musicSequenceItems))
         }
     }
+    val soundEffect = soundEffectUri
+    if (!audioOnly && soundEffect != null) {
+        val totalVideoDuration = clips.sumOf { it.outDur }
+        val effectOffset = outputTimeAtTimelinePosition(soundEffectOffsetMs).coerceIn(0L, totalVideoDuration)
+        val sourceEffectDuration = audioDurationMs(context, soundEffect)
+        val effectDuration = if (sourceEffectDuration > 0L) {
+            minOf(sourceEffectDuration, totalVideoDuration - effectOffset)
+        } else {
+            totalVideoDuration - effectOffset
+        }
+        if (effectDuration > 0L) {
+            val effectItem = MediaItem.Builder()
+                .setUri(soundEffect)
+                .setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(0)
+                        .setEndPositionMs(effectDuration)
+                        .build()
+                )
+                .build()
+            val effectFx = if (soundEffectVolume != 1f) {
+                listOf(AudioFxProcessor(soundEffectVolume.coerceIn(0f, 1.5f), 0, 0, 0, 0, effectDuration))
+            } else emptyList()
+            val effectEdited = EditedMediaItem.Builder(effectItem)
+                .setRemoveVideo(true)
+                .setEffects(Effects(effectFx, emptyList()))
+                .build()
+            val effectSequenceItems = mutableListOf<EditedMediaItem>()
+            if (effectOffset > 0L) {
+                val silenceFile = File(context.cacheDir, "rahgeer_sfx_silence_${effectOffset}.wav")
+                writeSilenceWav(silenceFile, effectOffset)
+                effectSequenceItems.add(
+                    EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(silenceFile)))
+                        .setRemoveVideo(true)
+                        .build()
+                )
+            }
+            effectSequenceItems.add(effectEdited)
+            sequences.add(EditedMediaItemSequence(effectSequenceItems))
+        }
+    }
     val voice = voiceoverUri
     if (!audioOnly && voice != null) {
         val totalVideoDuration = clips.sumOf { it.outDur }
