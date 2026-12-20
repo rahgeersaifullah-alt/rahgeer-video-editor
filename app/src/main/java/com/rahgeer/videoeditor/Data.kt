@@ -20,6 +20,30 @@ internal val Gold = Color(0xFFFFC107)
 internal val TextMain = Color(0xFFFFFFFF)
 internal val TextDim = Color(0xFFB8B3D6)
 
+internal fun freezeFrameSourceTime(
+    startFrac: Float,
+    endFrac: Float,
+    durationMs: Long,
+    localTimelineMs: Long
+): Long {
+    val sourceDuration = durationMs.coerceAtLeast(1L)
+    val startMs = (startFrac.coerceIn(0f, 1f) * sourceDuration).toLong()
+        .coerceIn(0L, sourceDuration - 1L)
+    val endMs = (endFrac.coerceIn(startFrac.coerceIn(0f, 1f), 1f) * sourceDuration).toLong()
+        .coerceIn(startMs + 1L, sourceDuration)
+    return (startMs + localTimelineMs.coerceAtLeast(0L)).coerceIn(startMs, endMs - 1L)
+}
+
+internal fun freezeFrameDurationWithinClip(
+    trimmedDurationMs: Long,
+    localTimelineMs: Long,
+    requestedDurationMs: Long
+): Long {
+    val remaining = (trimmedDurationMs.coerceAtLeast(1L) - localTimelineMs.coerceAtLeast(0L))
+        .coerceAtLeast(1L)
+    return requestedDurationMs.coerceAtLeast(1L).coerceAtMost(remaining)
+}
+
 internal val speedNames = listOf("0.5x", "0.75x", "1x", "1.5x", "2x", "3x")
 internal val speedValues = listOf(0.5f, 0.75f, 1f, 1.5f, 2f, 3f)
 internal val cropNames = listOf("اصل", "1:1", "16:9", "9:16", "4:3")
