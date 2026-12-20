@@ -24,6 +24,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
     with(ed) {
+    var editingCueIndex by remember { mutableStateOf(-1) }
+    var editingCueText by remember { mutableStateOf("") }
     val fv = fontsVersion
     val fontLabels = listOf("ڈیفالٹ") + fontDefs.mapIndexed { i, d ->
         d.name + if (getTypeface(context, i + 1) != null) "" else " ⬇"
@@ -91,6 +93,15 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                             maxLines = 2
                                         )
                                     }
+                                    TextButton(
+                                        onClick = {
+                                            editingCueIndex = cueIndex
+                                            editingCueText = cue.text
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                    ) {
+                                        Text("✏️ ترمیم", color = Gold, fontSize = 11.sp)
+                                    }
                                     Text(
                                         "×",
                                         color = Color(0xFFFF8A80),
@@ -99,9 +110,42 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                         modifier = Modifier.clickable {
                                             val remaining = cur.subtitles.filterIndexed { index, _ -> index != cueIndex }
                                             updateClip(cur.copy(subtitles = remaining))
+                                            if (editingCueIndex == cueIndex) editingCueIndex = -1
                                         }.padding(horizontal = 6.dp)
                                     )
                                 }
+                            }
+                            if (editingCueIndex in cur.subtitles.indices) {
+                                AlertDialog(
+                                    onDismissRequest = { editingCueIndex = -1 },
+                                    title = { Text("سب ٹائٹل میں ترمیم", color = TextMain) },
+                                    text = {
+                                        OutlinedTextField(
+                                            value = editingCueText,
+                                            onValueChange = { editingCueText = it },
+                                            label = { Text("سب ٹائٹل کا متن") },
+                                            minLines = 2,
+                                            maxLines = 4
+                                        )
+                                    },
+                                    confirmButton = {
+                                        TextButton(
+                                            enabled = editingCueText.isNotBlank(),
+                                            onClick = {
+                                                val updated = cur.subtitles.mapIndexed { index, existing ->
+                                                    if (index == editingCueIndex) existing.copy(text = editingCueText.trim())
+                                                    else existing
+                                                }
+                                                updateClip(cur.copy(subtitles = updated))
+                                                editingCueIndex = -1
+                                            }
+                                        ) { Text("محفوظ کریں") }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = { editingCueIndex = -1 }) { Text("منسوخ") }
+                                    },
+                                    containerColor = Panel
+                                )
                             }
                         }
                     }
