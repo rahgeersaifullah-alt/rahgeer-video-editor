@@ -224,7 +224,7 @@ internal data class Clip(
 internal data class TimelineSegment(val sourceDurationMs: Long, val speed: Float)
 
 internal fun mapTimelineSegmentsToOutputTime(
-    segments: List<TimelineSegment),
+    segments: List<TimelineSegment>,
     positionMs: Long
 ): Long {
     val totalSourceDuration = segments.sumOf { it.sourceDurationMs.coerceAtLeast(0L) }
