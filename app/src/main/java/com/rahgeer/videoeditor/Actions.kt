@@ -226,7 +226,30 @@ private fun writeSilenceWav(file: File, durationMs: Long) {
     }
 }
 
+private fun cleanupExportSilenceFiles(context: android.content.Context) {
+    val prefixes = listOf(
+        "rahgeer_music_silence_",
+        "rahgeer_sfx_silence_",
+        "rahgeer_voice_silence_"
+    )
+    context.cacheDir.listFiles()?.forEach { file ->
+        if (file.isFile && prefixes.any { file.name.startsWith(it) } && file.name.endsWith(".wav")) {
+            try { file.delete() } catch (_: Exception) {}
+        }
+    }
+}
+
 internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
+    if (exportState != 0) {
+        toast("ایک ایکسپورٹ پہلے سے جاری ہے، مکمل ہونے کا انتظار کریں")
+        return
+    }
+    if (clips.any { it.trimmedMs <= 0L || it.outDur <= 0L }) {
+        toast("ایک یا زیادہ کلپس کی مدت درست نہیں، پہلے ٹائم لائن درست کریں")
+        return
+    }
+    // Remove only stale silence tracks left by an interrupted earlier export.
+    cleanupExportSilenceFiles(context)
     if (clips.isEmpty()) {
         toast("پہلے ویڈیو چنیں")
         return
@@ -426,6 +449,7 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     val t = tb
         .addListener(object : Transformer.Listener {
             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                cleanupExportSilenceFiles(context)
                 exportProgress = 100f
                 exportState = 2
                 scope.launch {
@@ -447,6 +471,7 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                 exportResult: ExportResult,
                 exportException: ExportException
             ) {
+                cleanupExportSilenceFiles(context)
                 exportState = 3
                 exportMessage = "ایکسپورٹ میں مسئلہ پیش آیا"
             }
