@@ -110,7 +110,7 @@ private fun QuickChip(icon: String, label: String, ready: Boolean, onClick: () -
                 )
             )
             .border(1.dp, if (ready) Color(0xFFB388FF) else Color(0x55FFC107), RoundedCornerShape(14.dp))
-            .clickable { onClick() }
+            .clickable(enabled = ready) { onClick() }
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -119,7 +119,7 @@ private fun QuickChip(icon: String, label: String, ready: Boolean, onClick: () -
         Column {
             Text(label, fontSize = 12.sp, color = TextMain, fontWeight = FontWeight.Bold, maxLines = 1)
             if (!ready) {
-                Text("Not Configured", fontSize = 8.sp, color = Gold, maxLines = 1)
+                Text("جلد شامل ہوگا", fontSize = 8.sp, color = Gold, maxLines = 1)
             }
         }
     }
@@ -137,7 +137,7 @@ private fun GlowTool(tool: Tool, active: Boolean, onClick: () -> Unit) {
                 else ClearBrush
             )
             .border(1.dp, if (active) GlowBorder else ClearBrush, RoundedCornerShape(12.dp))
-            .clickable { onClick() }
+            .clickable(enabled = tool.ready) { onClick() }
             .padding(2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

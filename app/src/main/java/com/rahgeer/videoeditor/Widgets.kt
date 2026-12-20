@@ -29,7 +29,7 @@ internal fun SmallTool(tool: Tool, active: Boolean, onClick: () -> Unit) {
             .height(66.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (active) Accent else Color.Transparent)
-            .clickable { onClick() }
+            .clickable(enabled = tool.ready) { onClick() }
             .padding(2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
