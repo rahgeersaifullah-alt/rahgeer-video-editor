@@ -258,7 +258,6 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                                     useController = false
                                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                                     setShutterBackgroundColor(android.graphics.Color.BLACK)
-                                    keepContentOnPlayerReset = true
                                     player = exoPlayer
                                 }
                             },
