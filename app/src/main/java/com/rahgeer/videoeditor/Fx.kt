@@ -365,6 +365,20 @@ internal fun colorEffects(c: Clip): List<Effect> {
     return list
 }
 
+internal fun keyframeEffect(c: Clip): MatrixTransformation {
+    val ref = TimeRef()
+    val durationMs = c.outDur.coerceAtLeast(1L)
+    return MatrixTransformation { presentationTimeUs ->
+        val progress = (ref.local(presentationTimeUs) / 1000f / durationMs.toFloat()).coerceIn(0f, 1f)
+        val scale = c.keyframeStartScale + (c.keyframeEndScale - c.keyframeStartScale) * progress
+        val x = c.keyframeStartX + (c.keyframeEndX - c.keyframeStartX) * progress
+        Matrix().apply {
+            postScale(scale.coerceIn(1f, 2f), scale.coerceIn(1f, 2f))
+            postTranslate(x.coerceIn(-0.5f, 0.5f), 0f)
+        }
+    }
+}
+
 internal fun motionEffect(mode: Int, durMs: Long): MatrixTransformation {
     val ref = TimeRef()
     return MatrixTransformation { presentationTimeUs ->
@@ -590,6 +604,7 @@ internal fun exportVideoEffects(
     val list = mutableListOf<Effect>()
     list.addAll(geometryEffects(c))
     if (c.motionIdx != 0) list.add(motionEffect(c.motionIdx, c.trimmedMs))
+    if (c.keyframeEnabled) list.add(keyframeEffect(c))
     list.addAll(colorEffects(c))
     list.addAll(overlayEffects(context, c, watermark))
 
