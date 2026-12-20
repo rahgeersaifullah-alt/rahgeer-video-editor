@@ -97,7 +97,7 @@ fun EditorScreen() {
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 ProjectBar(ed)
                 TopBar(ed)
                 PreviewArea(ed)
