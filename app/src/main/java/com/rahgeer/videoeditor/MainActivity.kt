@@ -119,7 +119,7 @@ fun EditorScreen() {
                                     PreviewArea(ed)
                                     TransportBar(ed)
                                 }
-                                RadialToolMenu(ed, Modifier.width(148.dp).fillMaxHeight())
+                                RadialToolMenu(ed, Modifier.width(180.dp).fillMaxHeight())
                             }
                             Column(
                                 modifier = Modifier
