@@ -192,6 +192,40 @@ internal fun EditorCtx.shareTo(pkg: String?) {
     }
 }
 
+private fun writeSilenceWav(file: File, durationMs: Long) {
+    val sampleRate = 44100
+    val dataBytes = (sampleRate.toLong() * 2L * durationMs.coerceIn(0L, 3_600_000L) / 1000L)
+        .coerceAtMost(Int.MAX_VALUE.toLong() - 36L)
+    fun writeLeInt(out: java.io.RandomAccessFile, value: Int) {
+        out.write(value and 0xff)
+        out.write((value ushr 8) and 0xff)
+        out.write((value ushr 16) and 0xff)
+        out.write((value ushr 24) and 0xff)
+    }
+    fun writeLeShort(out: java.io.RandomAccessFile, value: Int) {
+        out.write(value and 0xff)
+        out.write((value ushr 8) and 0xff)
+    }
+    file.parentFile?.mkdirs()
+    java.io.RandomAccessFile(file, "rw").use { out ->
+        out.setLength(0L)
+        out.writeBytes("RIFF")
+        writeLeInt(out, (36L + dataBytes).toInt())
+        out.writeBytes("WAVE")
+        out.writeBytes("fmt ")
+        writeLeInt(out, 16)
+        writeLeShort(out, 1)
+        writeLeShort(out, 1)
+        writeLeInt(out, sampleRate)
+        writeLeInt(out, sampleRate * 2)
+        writeLeShort(out, 2)
+        writeLeShort(out, 16)
+        out.writeBytes("data")
+        writeLeInt(out, dataBytes.toInt())
+        out.setLength(44L + dataBytes)
+    }
+}
+
 internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     if (clips.isEmpty()) {
         toast("پہلے ویڈیو چنیں")
@@ -251,7 +285,8 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     val voice = voiceoverUri
     if (!audioOnly && voice != null) {
         val totalVideoDuration = clips.sumOf { it.outDur }
-        val voiceDur = minOf(audioDurationMs(context, voice), totalVideoDuration)
+        val voiceOffset = voiceoverOffsetMs.coerceIn(0L, totalVideoDuration)
+        val voiceDur = minOf(audioDurationMs(context, voice), totalVideoDuration - voiceOffset)
         if (voiceDur > 0L) {
             val voiceItem = MediaItem.Builder()
                 .setUri(voice)
@@ -269,7 +304,17 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                 .setRemoveVideo(true)
                 .setEffects(Effects(voiceFx, emptyList()))
                 .build()
-            sequences.add(EditedMediaItemSequence(listOf(voiceEdited)))
+            val voiceSequenceItems = mutableListOf<EditedMediaItem>()
+            if (voiceOffset > 0L) {
+                val silenceFile = File(context.cacheDir, "rahgeer_voice_silence_${voiceOffset}.wav")
+                writeSilenceWav(silenceFile, voiceOffset)
+                val silenceItem = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(silenceFile)))
+                    .setRemoveVideo(true)
+                    .build()
+                voiceSequenceItems.add(silenceItem)
+            }
+            voiceSequenceItems.add(voiceEdited)
+            sequences.add(EditedMediaItemSequence(voiceSequenceItems))
         }
     }
     val project = Composition.Builder(sequences).build()
@@ -438,6 +483,7 @@ internal fun EditorCtx.onVoiceoverPicked(uri: Uri?) {
     if (uri == null) return
     persistUris(context, listOf(uri))
     voiceoverUri = uri
+    voiceoverOffsetMs = 0L
     toast("وائس اوور ٹریک شامل ہو گیا")
 }
 

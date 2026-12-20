@@ -465,14 +465,18 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
 
                     if (hasVoiceover) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(Modifier.width(halfW))
-                            TrackBar(
-                                (totalTrimmed() / 1000f * dpPerSec).dp,
-                                Color(0xFFFF8A65),
-                                Color(0xFFE64A19),
-                                "🎙  وائس اوور"
-                            ) {
-                                activeTool = "وائس اوور"
+                            val offsetWidth = (voiceoverOffsetMs.coerceAtMost(totalTrimmed()) / 1000f * dpPerSec).dp
+                            val remainingWidth = ((totalTrimmed() - voiceoverOffsetMs).coerceAtLeast(0L) / 1000f * dpPerSec).dp
+                            Spacer(Modifier.width(halfW + offsetWidth))
+                            if (remainingWidth > 0.dp) {
+                                TrackBar(
+                                    remainingWidth,
+                                    Color(0xFFFF8A65),
+                                    Color(0xFFE64A19),
+                                    "🎙  وائس اوور"
+                                ) {
+                                    activeTool = "وائس اوور"
+                                }
                             }
                         }
                     }
