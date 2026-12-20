@@ -211,7 +211,7 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
             } else {
                 geometryEffects(c) +
                     (if (c.keyframeEnabled) listOf(keyframeEffect(c)) else emptyList()) +
-                    colorEffects(c)
+                    colorEffects(c) + freezeFrameEffects(context, c)
             }
             exoPlayer.setVideoEffects(effects)
         } catch (e: Exception) {
