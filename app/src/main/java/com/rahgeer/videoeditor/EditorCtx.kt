@@ -209,7 +209,9 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
             val effects: List<Effect> = if (c == null) {
                 emptyList()
             } else {
-                geometryEffects(c) + colorEffects(c)
+                geometryEffects(c) +
+                    (if (c.keyframeEnabled) listOf(keyframeEffect(c)) else emptyList()) +
+                    colorEffects(c)
             }
             exoPlayer.setVideoEffects(effects)
         } catch (e: Exception) {
