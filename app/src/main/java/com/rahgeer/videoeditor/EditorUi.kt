@@ -451,14 +451,18 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
 
                     if (hasMusic) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(Modifier.width(halfW))
-                            TrackBar(
-                                (totalTrimmed() / 1000f * dpPerSec).dp,
-                                Color(0xFF00BFA5),
-                                Color(0xFF00897B),
-                                "♫  موسیقی"
-                            ) {
-                                activeTool = "موسیقی"
+                            val musicStart = musicOffsetMs.coerceAtMost(totalTrimmed())
+                            val musicWidth = (totalTrimmed() - musicStart).coerceAtLeast(0L)
+                            Spacer(Modifier.width(halfW + (musicStart / 1000f * dpPerSec).dp))
+                            if (musicWidth > 0L) {
+                                TrackBar(
+                                    (musicWidth / 1000f * dpPerSec).dp,
+                                    Color(0xFF00BFA5),
+                                    Color(0xFF00897B),
+                                    "♫  موسیقی"
+                                ) {
+                                    activeTool = "موسیقی"
+                                }
                             }
                         }
                     }
