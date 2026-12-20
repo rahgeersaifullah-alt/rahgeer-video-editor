@@ -33,6 +33,7 @@ import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.Brightness
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.Crop
+import androidx.media3.effect.GaussianBlur
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.OverlayEffect
@@ -341,6 +342,7 @@ internal fun colorEffects(c: Clip): List<Effect> {
     if (c.brightness != 0f) list.add(Brightness(c.brightness))
     if (c.contrast != 0f) list.add(Contrast(c.contrast))
     if (c.saturation != 0f) list.add(HslAdjustment.Builder().adjustSaturation(c.saturation).build())
+    if (c.blurSigma > 0f) list.add(GaussianBlur(c.blurSigma.coerceIn(0.1f, 24f)))
     return list
 }
 

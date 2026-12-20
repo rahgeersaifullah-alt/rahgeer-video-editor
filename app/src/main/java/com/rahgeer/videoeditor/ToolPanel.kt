@@ -136,6 +136,21 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         }
                     }
 
+                    "بلر" -> if (cur != null) {
+                        LabeledSlider(
+                            "بلر کی شدت: ${cur.blurSigma.toInt()}",
+                            cur.blurSigma,
+                            0f..24f,
+                            { clips[selected] = cur.copy(blurSigma = it) },
+                            { applyPreview(clips[selected]) }
+                        )
+                        SmallAction("↺ بلر ختم کریں") {
+                            clips[selected] = cur.copy(blurSigma = 0f)
+                            applyPreview(clips[selected])
+                        }
+                        Text("Gaussian Blur ویڈیو کے پریویو اور ایکسپورٹ دونوں پر لاگو ہوگا۔ زیادہ شدت سے تصویر نرم اور دھندلی ہوگی۔", color = TextDim, fontSize = 11.sp)
+                    }
+
                     "شفافیت / بلینڈ" -> if (cur != null) {
                         LabeledSlider(
                             "شفافیت: ${(cur.opacity * 100).toInt()}%",

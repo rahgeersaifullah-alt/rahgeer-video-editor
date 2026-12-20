@@ -85,6 +85,7 @@ private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject
     o.put("brightness", c.brightness.toDouble())
     o.put("contrast", c.contrast.toDouble())
     o.put("saturation", c.saturation.toDouble())
+    o.put("blurSigma", c.blurSigma.toDouble())
     o.put("pitchIdx", c.pitchIdx)
     o.put("volume", c.volume.toDouble())
     o.put("eqIdx", c.eqIdx)
@@ -137,6 +138,7 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
         brightness = o.optDouble("brightness", 0.0).toFloat(),
         contrast = o.optDouble("contrast", 0.0).toFloat(),
         saturation = o.optDouble("saturation", 0.0).toFloat(),
+        blurSigma = o.optDouble("blurSigma", 0.0).toFloat().coerceIn(0f, 24f),
         pitchIdx = o.optInt("pitchIdx", 1),
         volume = o.optDouble("volume", 1.0).toFloat(),
         eqIdx = o.optInt("eqIdx", 0),
