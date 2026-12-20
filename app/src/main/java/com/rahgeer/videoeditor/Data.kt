@@ -221,6 +221,24 @@ internal data class Clip(
     val outDur: Long get() = (trimmedMs / speed).toLong()
 }
 
+internal fun previewAspectRatio(width: Int, height: Int, rotation: Int, cropIdx: Int): Float {
+    val sourceRatio = if (width > 0 && height > 0) {
+        width.toFloat() / height.toFloat()
+    } else {
+        16f / 9f
+    }
+    val normalizedRotation = ((rotation % 360) + 360) % 360
+    val rotatedRatio = if (normalizedRotation == 90 || normalizedRotation == 270) {
+        1f / sourceRatio
+    } else {
+        sourceRatio
+    }
+    return cropRatios.getOrNull(cropIdx)
+        ?.takeIf { it.isFinite() && it > 0f }
+        ?: rotatedRatio.takeIf { it.isFinite() && it > 0f }
+        ?: (16f / 9f)
+}
+
 internal data class TimelineSegment(val sourceDurationMs: Long, val speed: Float)
 
 internal fun mapTimelineSegmentsToOutputTime(
