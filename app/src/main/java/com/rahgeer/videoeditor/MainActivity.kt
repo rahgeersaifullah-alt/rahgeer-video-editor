@@ -57,7 +57,7 @@ fun EditorScreen() {
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> ed.onImagePicked(uri) }
     ed.musicPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
+        ActivityResultContracts.OpenDocument()
     ) { uri -> ed.onMusicPicked(uri) }
     ed.subtitlePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -68,7 +68,7 @@ fun EditorScreen() {
         if (granted) ed.startVoiceoverRecording() else ed.toast("وائس اوور کے لیے مائیک کی اجازت ضروری ہے")
     }
     ed.voiceoverPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
+        ActivityResultContracts.OpenDocument()
     ) { uri -> ed.onVoiceoverPicked(uri) }
 
     EditorEffects(ed)
