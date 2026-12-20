@@ -346,6 +346,29 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                             { applyPreview(clips[selected]) })
                     }
 
+                    "فریز فریم" -> if (cur != null) {
+                        Text("سفید پلے ہیڈ کو ویڈیو کے اس مقام پر رکھیں جہاں تصویر روکنی ہے، پھر فریم محفوظ کریں۔", color = TextDim, fontSize = 11.sp)
+                        Button(
+                            onClick = { freezeFrameAtPlayhead() },
+                            enabled = !loading && exportState == 0,
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("❄️ موجودہ مقام پر فریز فریم بنائیں", color = TextMain) }
+                        Text("فریز فریم کی مدت", color = TextDim, fontSize = 12.sp)
+                        val durationOptions = listOf(500L, 1000L, 2000L, 3000L)
+                        ChipRow(listOf("0.5 سیکنڈ", "1 سیکنڈ", "2 سیکنڈ", "3 سیکنڈ"),
+                            durationOptions.indexOf(cur.freezeFrameDurationMs).coerceAtLeast(0)) { index ->
+                            updateClip(cur.copy(freezeFrameDurationMs = durationOptions[index]))
+                        }
+                        if (cur.freezeFrameUri != null) {
+                            Text("✅ فریز فریم منتخب ہے — ${cur.freezeFrameAtMs}ms پر", color = TextDim, fontSize = 11.sp)
+                            SmallAction("🗑️ فریز فریم ہٹائیں") {
+                                updateClip(cur.copy(freezeFrameUri = null, freezeFrameAtMs = 0L))
+                            }
+                        }
+                        Text("یہ اثر پریویو اور ایکسپورٹ دونوں میں شامل ہوگا۔", color = TextDim, fontSize = 11.sp)
+                    }
+
                     "فلم گرین" -> if (cur != null) {
                         ChipRow(listOf("بند", "آن"), if (cur.grain) 1 else 0) {
                             clips[selected] = cur.copy(grain = it == 1)
