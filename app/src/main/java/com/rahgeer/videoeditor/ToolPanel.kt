@@ -70,6 +70,21 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                 }
 
                 when (activeTool) {
+                    "کاٹیں" -> if (cur != null) {
+                        Text(
+                            "پلے ہیڈ کو مطلوبہ جگہ پر رکھیں، پھر غیر ضروری حصہ ہٹائیں۔ یا ویڈیو کلپ کے سنہری کنارے کھینچ کر ٹرم کریں۔",
+                            color = TextDim,
+                            fontSize = 12.sp
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SmallAction("پلے ہیڈ سے پہلے حذف") { trimAtPlayhead(true) }
+                            SmallAction("پلے ہیڈ کے بعد حذف") { trimAtPlayhead(false) }
+                        }
+                    }
+
                     "سب ٹائٹل فائل" -> if (cur != null) {
                         Text("SRT سب ٹائٹل فائل منتخب کریں۔ اوقات منتخب کلپ کے آغاز سے شمار ہوں گے۔", color = TextDim, fontSize = 11.sp)
                         Button(
