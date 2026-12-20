@@ -328,6 +328,16 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 SmallAction("🗑️ ہٹائیں") { musicUri = null }
                             }
                         }
+                        if (musicUri != null) {
+                            LabeledSlider(
+                                "موسیقی کی آواز ${(musicVolume * 100).toInt()}%",
+                                musicVolume,
+                                0f..1.5f,
+                                { musicVolume = it },
+                                {}
+                            )
+                            Text("اصل ویڈیو کی آواز سے الگ موسیقی کی سطح کنٹرول کریں۔", color = TextDim, fontSize = 11.sp)
+                        }
                     }
 
                     "ایکسپورٹ سیٹنگ" -> {

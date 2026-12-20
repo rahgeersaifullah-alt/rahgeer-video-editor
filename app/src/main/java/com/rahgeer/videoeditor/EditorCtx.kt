@@ -41,6 +41,7 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var muteAll by mutableStateOf(false)
     var watermark by mutableStateOf(false)
     var musicUri by mutableStateOf<Uri?>(null)
+    var musicVolume by mutableFloatStateOf(0.8f)
     var lastExportUri by mutableStateOf<Uri?>(null)
     var lastExportIsAudio by mutableStateOf(false)
 

@@ -175,6 +175,7 @@ internal fun EditorCtx.saveProject(name: String, list: List<Clip> = clips.toList
         root.put("watermark", watermark)
         val music = musicUri
         if (music != null) root.put("musicUri", music.toString())
+        root.put("musicVolume", musicVolume.toDouble())
         val t = JSONObject()
         t.put("enabled", TickerSettings.enabled)
         t.put("text", TickerSettings.text)
@@ -208,6 +209,7 @@ internal fun EditorCtx.newProject() {
     redoStack.clear()
     lastSnapshot = emptyList()
     musicUri = null
+    musicVolume = 0.8f
     muteAll = false
     watermark = false
     transitionIdx = 0
@@ -265,6 +267,7 @@ internal fun EditorCtx.openProject(name: String) {
         watermark = root.optBoolean("watermark", false)
         val music = root.optString("musicUri", "")
         musicUri = if (music.isNotEmpty()) Uri.parse(music) else null
+        musicVolume = root.optDouble("musicVolume", 0.8).toFloat().coerceIn(0f, 1.5f)
         val t = root.optJSONObject("ticker")
         if (t != null) {
             TickerSettings.enabled = t.optBoolean("enabled", true)
@@ -369,6 +372,7 @@ internal fun ProjectHost(ed: EditorCtx) {
                 ed.muteAll,
                 ed.watermark,
                 ed.musicUri,
+                ed.musicVolume,
                 TickerSettings.enabled,
                 TickerSettings.text,
                 TickerSettings.label,
