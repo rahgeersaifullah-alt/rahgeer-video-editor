@@ -23,9 +23,17 @@ import kotlinx.coroutines.launch
 
 internal fun shiftSubtitleCue(cue: SubtitleCue, deltaMs: Long, maxDurationMs: Long): SubtitleCue? {
     val duration = maxDurationMs.coerceAtLeast(0L)
+    if (cue.startMs < 0L || cue.endMs <= cue.startMs) return null
     val cueDuration = cue.endMs - cue.startMs
-    if (cue.startMs < 0L || cueDuration <= 0L || cueDuration > duration) return null
-    val newStart = (cue.startMs + deltaMs).coerceIn(0L, duration - cueDuration)
+    if (cueDuration > duration) return null
+
+    // Clamp the requested movement before adding it. This avoids Long overflow
+    // when a malformed/imported subtitle or an extreme shift value is supplied.
+    val latestStart = duration - cueDuration
+    val minDelta = -cue.startMs
+    val maxDelta = latestStart - cue.startMs
+    val safeDelta = deltaMs.coerceIn(minDelta, maxDelta)
+    val newStart = cue.startMs + safeDelta
     return cue.copy(startMs = newStart, endMs = newStart + cueDuration)
 }
 
