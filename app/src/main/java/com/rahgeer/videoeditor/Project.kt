@@ -107,6 +107,11 @@ private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject
     o.put("shapePos", c.shapePos)
     o.put("frameIdx", c.frameIdx)
     o.put("imagePos", c.imagePos)
+    val subtitleArray = JSONArray()
+    c.subtitles.forEach { cue ->
+        subtitleArray.put(JSONObject().put("startMs", cue.startMs).put("endMs", cue.endMs).put("text", cue.text))
+    }
+    o.put("subtitles", subtitleArray)
     val img = c.overlayUri
     if (img != null) o.put("overlayUri", img.toString())
     val drawn = c.drawing
@@ -154,6 +159,15 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
         shapePos = o.optInt("shapePos", 1),
         frameIdx = o.optInt("frameIdx", 0),
         imagePos = o.optInt("imagePos", 3),
+        subtitles = (o.optJSONArray("subtitles") ?: JSONArray()).let { arr ->
+            (0 until arr.length()).mapNotNull { index ->
+                val cue = arr.optJSONObject(index) ?: return@mapNotNull null
+                val start = cue.optLong("startMs", -1L)
+                val end = cue.optLong("endMs", -1L)
+                val text = cue.optString("text", "").trim()
+                if (start >= 0L && end > start && text.isNotEmpty()) SubtitleCue(start, end, text) else null
+            }
+        },
         overlayUri = if (img.isNotEmpty()) Uri.parse(img) else null,
         drawing = if (drawFile.isNotEmpty()) BitmapFactory.decodeFile(File(dir, drawFile).absolutePath) else null
     )

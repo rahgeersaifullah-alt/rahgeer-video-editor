@@ -56,6 +56,20 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                 }
 
                 when (activeTool) {
+                    "سب ٹائٹل فائل" -> if (cur != null) {
+                        Text("SRT سب ٹائٹل فائل منتخب کریں۔ اوقات منتخب کلپ کے آغاز سے شمار ہوں گے۔", color = TextDim, fontSize = 11.sp)
+                        Button(
+                            onClick = { subtitlePicker.launch("text/*") },
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                        ) { Text("📄 SRT فائل درآمد کریں", color = TextMain) }
+                        Text("موجودہ سب ٹائٹلز: ${cur.subtitles.size}", color = TextMain, fontSize = 12.sp)
+                        if (cur.subtitles.isNotEmpty()) {
+                            SmallAction("🗑️ سب ٹائٹلز ہٹائیں") {
+                                updateClip(cur.copy(subtitles = emptyList()))
+                            }
+                        }
+                    }
+
                     "رفتار" -> if (cur != null) {
                         ChipRow(speedNames, speedValues.indexOf(cur.speed).coerceAtLeast(0)) {
                             updateClip(cur.copy(speed = speedValues[it]))

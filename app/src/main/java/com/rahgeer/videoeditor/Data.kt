@@ -181,7 +181,8 @@ internal data class Clip(
     val frameIdx: Int = 0,
     val drawing: Bitmap? = null,
     val overlayUri: Uri? = null,
-    val imagePos: Int = 3
+    val imagePos: Int = 3,
+    val subtitles: List<SubtitleCue> = emptyList()
 ) {
     val trimmedMs: Long get() = ((endFrac - startFrac) * durationMs).toLong()
     val outDur: Long get() = (trimmedMs / speed).toLong()
@@ -238,7 +239,7 @@ internal val categories = listOf(
         Tool("📋", "ٹیکسٹ ٹیمپلیٹس", true),
         Tool("📰", "نیوز ٹکر", true),
         Tool("💬", "خودکار کیپشنز"),
-        Tool("📄", "سب ٹائٹل فائل"),
+        Tool("📄", "سب ٹائٹل فائل", true),
         Tool("🌐", "ترجمہ")
     )),
     Category("🪄", "ایفیکٹس", listOf(
