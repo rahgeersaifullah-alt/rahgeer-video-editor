@@ -250,16 +250,26 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     exportMessage = ""
     lastExportIsAudio = audioOnly
 
-    val baseBitrate = when (quality) {
-        "کم" -> 3_000_000
-        "درمیانہ" -> 6_000_000
-        else -> 12_000_000
+    // Export profiles use practical H.264 target bitrates. Higher frame-rate
+    // sources receive extra bitrate headroom to reduce motion artifacts.
+    val resolutionBitrate = when (resolution) {
+        "720p" -> 5_000_000
+        "4K" -> 18_000_000
+        else -> 10_000_000
     }
-    val bitrate = when (resolution) {
-        "720p" -> baseBitrate * 6 / 10
-        "4K" -> baseBitrate * 3
-        else -> baseBitrate
+    val qualityFactor = when (quality) {
+        "کم" -> 0.60f
+        "درمیانہ" -> 1.0f
+        else -> 1.60f
     }
+    val frameRateFactor = when (fps) {
+        "24" -> 0.85f
+        "60" -> 1.50f
+        else -> 1.0f
+    }
+    val bitrate = (resolutionBitrate * qualityFactor * frameRateFactor)
+        .toInt()
+        .coerceIn(1_500_000, 45_000_000)
 
     val tb = Transformer.Builder(context)
     if (audioOnly) {
