@@ -504,6 +504,21 @@ internal fun overlayEffects(context: Context, c: Clip, watermark: Boolean): List
             override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings = grainSettings
         })
     }
+    if (c.subtitles.isNotEmpty()) {
+        val cues = c.subtitles
+        val settings = OverlaySettings.Builder()
+            .setBackgroundFrameAnchor(0f, -0.78f)
+            .setOverlayFrameAnchor(0f, 0f)
+            .build()
+        overlays.add(object : TextOverlay() {
+            override fun getText(presentationTimeUs: Long): SpannableString {
+                val timeMs = presentationTimeUs / 1000L
+                val cue = cues.firstOrNull { timeMs >= it.startMs && timeMs < it.endMs }
+                return makeSpan(cue?.text.orEmpty(), 0xFFFFFFFF.toInt(), (base / 15).coerceAtLeast(24), null)
+            }
+            override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings = settings
+        })
+    }
     if (c.text.isNotBlank()) {
         if (c.textAnimIdx == 0) {
             overlays.add(
