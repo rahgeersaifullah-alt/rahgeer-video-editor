@@ -771,7 +771,9 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                     Text("Audio", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(
-                    modifier = Modifier.align(Alignment.BottomCenter).clickable {\n                        recordAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)\n                    }.padding(bottom = 12.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).clickable {
+                        recordAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                    }.padding(bottom = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("🎙", color = TextMain, fontSize = 21.sp)
