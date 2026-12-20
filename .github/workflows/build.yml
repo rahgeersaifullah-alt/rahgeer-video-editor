@@ -2,7 +2,7 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, 'upgrade/**', 'feature/**', 'fix/**' ]
+    branches: [ main, 'upgrade/**', 'feature/**', 'fix/**', 'test/**' ]
 jobs:
   build:
     runs-on: ubuntu-latest
