@@ -617,7 +617,7 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
                 toast("پہلے ویڈیو چنیں")
             }
         }
-        "سائز / ریشو", "موسیقی", "وائس اوور", "ساؤنڈ ایفیکٹس", "ٹرانزیشنز", "ایکسپورٹ سیٹنگ" -> activeTool = tool.label
+        "سائز / ریشو", "موسیقی", "وائس اوور", "ساؤنڈ ایفیکٹس", "ٹرانزیشنز", "ایکسپورٹ سیٹنگ" -> activeTool = action
         "واٹر مارک" -> {
             watermark = !watermark
             toast(if (watermark) "واٹر مارک آن" else "واٹر مارک بند")
