@@ -42,6 +42,8 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var watermark by mutableStateOf(false)
     var musicUri by mutableStateOf<Uri?>(null)
     var musicVolume by mutableFloatStateOf(0.8f)
+    var voiceoverUri by mutableStateOf<Uri?>(null)
+    var voiceoverVolume by mutableFloatStateOf(1f)
     var lastExportUri by mutableStateOf<Uri?>(null)
     var lastExportIsAudio by mutableStateOf(false)
 
@@ -69,6 +71,7 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     lateinit var picker: ActivityResultLauncher<PickVisualMediaRequest>
     lateinit var imagePicker: ActivityResultLauncher<PickVisualMediaRequest>
     lateinit var musicPicker: ActivityResultLauncher<String>
+    lateinit var voiceoverPicker: ActivityResultLauncher<String>
     lateinit var subtitlePicker: ActivityResultLauncher<String>
 
     val exoPlayer: ExoPlayer = ExoPlayer.Builder(context).build()
