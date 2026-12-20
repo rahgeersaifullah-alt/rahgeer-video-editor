@@ -609,7 +609,9 @@ internal fun freezeFrameEffects(context: Context, c: Clip): List<Effect> {
         override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =
             OverlaySettings.Builder().build()
     }
-    return listOf(OverlayEffect(ImmutableList.of(overlay)))
+    val overlays = ArrayList<TextureOverlay>()
+    overlays.add(overlay)
+    return listOf(OverlayEffect(ImmutableList.copyOf(overlays)))
 }
 
 internal fun exportVideoEffects(
