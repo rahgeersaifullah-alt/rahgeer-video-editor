@@ -20,6 +20,27 @@ internal val Gold = Color(0xFFFFC107)
 internal val TextMain = Color(0xFFFFFFFF)
 internal val TextDim = Color(0xFFB8B3D6)
 
+internal fun timelinePositionToOutputTime(positionMs: Long, segments: List<Pair<Long, Float>>): Long {
+    val safeSegments = segments.map { (duration, speed) ->
+        duration.coerceAtLeast(0L) to speed.takeIf { it.isFinite() && it > 0f }?.toDouble() ?: 1.0
+    }
+    val totalSource = safeSegments.sumOf { it.first }
+    val totalOutput = safeSegments.sumOf { (duration, speed) -> (duration / speed).toLong() }
+    var remaining = positionMs.coerceIn(0L, totalSource)
+    var output = 0L
+    for ((sourceDuration, speed) in safeSegments) {
+        val segmentOutput = (sourceDuration / speed).toLong()
+        if (remaining >= sourceDuration) {
+            output += segmentOutput
+            remaining -= sourceDuration
+        } else {
+            output += (remaining / speed).toLong()
+            break
+        }
+    }
+    return output.coerceIn(0L, totalOutput)
+}
+
 internal val speedNames = listOf("0.5x", "0.75x", "1x", "1.5x", "2x", "3x")
 internal val speedValues = listOf(0.5f, 0.75f, 1f, 1.5f, 2f, 3f)
 internal val cropNames = listOf("اصل", "1:1", "16:9", "9:16", "4:3")
