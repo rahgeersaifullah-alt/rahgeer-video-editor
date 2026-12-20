@@ -221,6 +221,7 @@ internal fun EditorCtx.saveProject(name: String, list: List<Clip> = clips.toList
         val music = musicUri
         if (music != null) root.put("musicUri", music.toString())
         root.put("musicVolume", musicVolume.toDouble())
+        root.put("musicOffsetMs", musicOffsetMs)
         root.put("musicFadeInMs", musicFadeInMs)
         root.put("musicFadeOutMs", musicFadeOutMs)
         voiceoverUri?.let { root.put("voiceoverUri", it.toString()) }
@@ -265,6 +266,7 @@ internal fun EditorCtx.newProject() {
     lastSnapshot = emptyList()
     musicUri = null
     musicVolume = 0.8f
+    musicOffsetMs = 0L
     musicFadeInMs = 0
     musicFadeOutMs = 0
     voiceoverUri = null
@@ -336,6 +338,7 @@ internal fun EditorCtx.openProject(name: String) {
         val music = root.optString("musicUri", "")
         musicUri = if (music.isNotEmpty()) Uri.parse(music) else null
         musicVolume = root.optDouble("musicVolume", 0.8).toFloat().coerceIn(0f, 1.5f)
+        musicOffsetMs = root.optLong("musicOffsetMs", 0L).coerceAtLeast(0L)
         musicFadeInMs = root.optInt("musicFadeInMs", 0).coerceIn(0, 10000)
         musicFadeOutMs = root.optInt("musicFadeOutMs", 0).coerceIn(0, 10000)
         val voice = root.optString("voiceoverUri", "")
@@ -449,6 +452,7 @@ internal fun ProjectHost(ed: EditorCtx) {
                 ed.watermark,
                 ed.musicUri,
                 ed.musicVolume,
+                ed.musicOffsetMs,
                 ed.musicFadeInMs,
                 ed.musicFadeOutMs,
                 ed.voiceoverUri,
