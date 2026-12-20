@@ -483,6 +483,7 @@ internal fun EditorCtx.onVoiceoverPicked(uri: Uri?) {
     if (uri == null) return
     persistUris(context, listOf(uri))
     voiceoverUri = uri
+    voiceoverOffsetMs = 0L
     toast("وائس اوور ٹریک شامل ہو گیا")
 }
 
