@@ -129,6 +129,9 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
     val drawFile = o.optString("drawing", "")
     val startFrac = o.optDouble("startFrac", 0.0).toFloat().coerceIn(0f, 0.999f)
     val endFrac = o.optDouble("endFrac", 1.0).toFloat().coerceIn(startFrac + 0.001f, 1f)
+    val restoredSpeed = o.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 3f)
+    val restoredDurationMs = (((endFrac - startFrac) * base.durationMs).toLong() / restoredSpeed)
+        .toLong().coerceAtLeast(1L)
     val draw = if (drawFile.isNotEmpty() && File(drawFile).name == drawFile) {
         File(dir, drawFile).takeIf { it.canonicalFile.parentFile == dir.canonicalFile }
             ?.takeIf { it.isFile && it.length() > 0L }
@@ -137,7 +140,7 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
     return base.copy(
         startFrac = startFrac,
         endFrac = if (endFrac > startFrac) endFrac else 1f.coerceAtMost(startFrac + 0.001f),
-        speed = o.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 3f),
+        speed = restoredSpeed,
         rotation = ((((o.optInt("rotation", 0) % 360) + 360) % 360) / 90) * 90,
         cropIdx = o.optInt("cropIdx", 0).coerceIn(cropRatios.indices),
         filterIdx = o.optInt("filterIdx", 0).coerceIn(filterNames.indices),
@@ -174,8 +177,8 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
                 val start = cue.optLong("startMs", -1L)
                 val end = cue.optLong("endMs", -1L)
                 val text = cue.optString("text", "").trim()
-                if (start >= 0L && end > start && start < base.outDur && text.isNotEmpty()) {
-                    SubtitleCue(start.coerceAtMost(base.outDur - 1L), end.coerceAtMost(base.outDur), text)
+                if (start >= 0L && end > start && start < restoredDurationMs && text.isNotEmpty()) {
+                    SubtitleCue(start.coerceAtMost(restoredDurationMs - 1L), end.coerceAtMost(restoredDurationMs), text)
                 } else null
             }
         },
