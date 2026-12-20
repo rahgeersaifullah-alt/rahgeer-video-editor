@@ -159,6 +159,35 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
     )
 }
 
+// Write beside the destination, then rename into place so an interrupted save
+// cannot leave a half-written project JSON. Keep one previous valid copy.
+private fun writeProjectAtomically(target: File, content: String): Boolean {
+    val temp = File(target.parentFile, target.name + ".tmp")
+    val backup = File(target.parentFile, target.name + ".bak")
+    return try {
+        java.io.FileOutputStream(temp).use { stream ->
+            stream.write(content.toByteArray(Charsets.UTF_8))
+            stream.flush()
+            stream.fd.sync()
+        }
+        if (target.exists()) {
+            if (backup.exists() && !backup.delete()) return false
+            if (!target.renameTo(backup)) return false
+        }
+        if (temp.renameTo(target)) {
+            true
+        } else {
+            if (!target.exists() && backup.exists()) backup.renameTo(target)
+            false
+        }
+    } catch (e: Exception) {
+        if (!target.exists() && backup.exists()) backup.renameTo(target)
+        false
+    } finally {
+        if (temp.exists()) temp.delete()
+    }
+}
+
 internal fun EditorCtx.saveProject(name: String, list: List<Clip> = clips.toList()): Boolean {
     return try {
         val dir = projectsDir()
@@ -188,8 +217,7 @@ internal fun EditorCtx.saveProject(name: String, list: List<Clip> = clips.toList
         val arr = JSONArray()
         list.forEachIndexed { i, c -> arr.put(clipToJson(c, dir, safe, i)) }
         root.put("clips", arr)
-        File(dir, "$safe.json").writeText(root.toString())
-        true
+        writeProjectAtomically(File(dir, "$safe.json"), root.toString())
     } catch (e: Exception) {
         false
     }
@@ -198,8 +226,12 @@ internal fun EditorCtx.saveProject(name: String, list: List<Clip> = clips.toList
 internal fun EditorCtx.deleteProject(name: String) {
     val dir = projectsDir()
     val safe = safeName(name)
-    dir.listFiles { f -> f.name == "$safe.json" || f.name.startsWith(safe + "_draw") }
-        ?.forEach { it.delete() }
+    dir.listFiles {
+        it.name == "$safe.json" ||
+            it.name == "$safe.json.bak" ||
+            it.name == "$safe.json.tmp" ||
+            it.name.startsWith(safe + "_draw")
+    }?.forEach { it.delete() }
 }
 
 internal fun EditorCtx.newProject() {
@@ -225,7 +257,8 @@ internal fun EditorCtx.openProject(name: String) {
     val dir = projectsDir()
     val safe = if (name == "_autosave") name else safeName(name)
     val file = File(dir, "$safe.json")
-    if (!file.exists()) {
+    val backupFile = File(dir, "$safe.json.bak")
+    if (!file.exists() && !backupFile.exists()) {
         toast("پراجیکٹ نہیں ملا")
         return
     }
@@ -233,7 +266,12 @@ internal fun EditorCtx.openProject(name: String) {
         loading = true
         val parsed = withContext(Dispatchers.IO) {
             try {
-                val root = JSONObject(file.readText())
+                val root = try {
+                    JSONObject(file.readText())
+                } catch (primaryError: Exception) {
+                    // Recover the last complete save if the latest file was interrupted.
+                    JSONObject(backupFile.readText())
+                }
                 val arr = root.optJSONArray("clips") ?: JSONArray()
                 val list = ArrayList<Clip>()
                 var missing = 0
