@@ -428,7 +428,7 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height((84 + extra * 24).dp)
+                    .height((112 + extra * 24).dp)
                     .background(Color(0xFF0E0B26))
             ) {
                 val halfW = maxWidth / 2
@@ -439,6 +439,28 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
                         .padding(vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    Row(
+                        modifier = Modifier.height(25.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Spacer(Modifier.width(halfW))
+                        val totalSeconds = (totalTrimmed() / 1000L).toInt().coerceAtLeast(30)
+                        val tickCount = (totalSeconds / 5) + 1
+                        repeat(tickCount) { tick ->
+                            Column(
+                                modifier = Modifier.width((5f * dpPerSec).dp),
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Text(
+                                    "00:%02d".format(tick * 5),
+                                    color = Color(0xFFCDD3E0),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Box(Modifier.width(1.dp).height(5.dp).background(Color(0xFF657087)))
+                            }
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.width(halfW))
                         clips.forEachIndexed { index, item ->
@@ -571,9 +593,9 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .width(2.dp)
+                        .width(3.dp)
                         .fillMaxHeight()
-                        .background(Color.White)
+                        .background(Color(0xFFFF365E))
                 )
             }
         }
