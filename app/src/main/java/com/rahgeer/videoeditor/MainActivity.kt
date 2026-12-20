@@ -78,7 +78,7 @@ fun EditorScreen() {
     EditorEffects(ed)
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Bg)) {
-        val wideEditor = maxWidth >= 700.dp
+        val wideEditor = maxWidth >= 480.dp
         if (wideEditor) {
             // Match the supplied KineMaster-style reference: left tool rail,
             // preview in the center, circular tool wheel at right, timeline
