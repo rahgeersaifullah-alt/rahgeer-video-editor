@@ -3,6 +3,10 @@ on:
   workflow_dispatch:
   push:
     branches: [ main, 'upgrade/**', 'feature/**', 'fix/**', 'test/**' ]
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
