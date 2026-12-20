@@ -298,7 +298,14 @@ internal fun EditorCtx.newProject() {
     transitionIdx = 0
     aspectIdx = 0
     activeTool = ""
+    TickerSettings.shown = false
+    TickerSettings.enabled = true
     TickerSettings.text = ""
+    TickerSettings.label = "تازہ خبر"
+    TickerSettings.colorIdx = 0
+    TickerSettings.speedIdx = 1
+    TickerSettings.urduStyle = true
+    TickerSettings.fontIdx = 0
     rebuild(0L)
     ProjectState.name = "میرا پراجیکٹ"
     toast("نیا پراجیکٹ شروع ہو گیا")
@@ -373,15 +380,14 @@ internal fun EditorCtx.openProject(name: String) {
         soundEffectFadeInMs = root.optInt("soundEffectFadeInMs", 0).coerceIn(0, 10000)
         soundEffectFadeOutMs = root.optInt("soundEffectFadeOutMs", 0).coerceIn(0, 10000)
         val t = root.optJSONObject("ticker")
-        if (t != null) {
-            TickerSettings.enabled = t.optBoolean("enabled", true)
-            TickerSettings.text = t.optString("text", "")
-            TickerSettings.label = t.optString("label", "تازہ خبر")
-            TickerSettings.colorIdx = t.optInt("colorIdx", 0).coerceIn(0, 4)
-            TickerSettings.speedIdx = t.optInt("speedIdx", 1).coerceIn(0, 2)
-            TickerSettings.urduStyle = t.optBoolean("urduStyle", true)
-            TickerSettings.fontIdx = t.optInt("fontIdx", 0).coerceIn(0, fontDefs.size)
-        }
+        TickerSettings.shown = false
+        TickerSettings.enabled = t?.optBoolean("enabled", true) ?: true
+        TickerSettings.text = t?.optString("text", "") ?: ""
+        TickerSettings.label = t?.optString("label", "تازہ خبر") ?: "تازہ خبر"
+        TickerSettings.colorIdx = (t?.optInt("colorIdx", 0) ?: 0).coerceIn(0, 4)
+        TickerSettings.speedIdx = (t?.optInt("speedIdx", 1) ?: 1).coerceIn(0, 2)
+        TickerSettings.urduStyle = t?.optBoolean("urduStyle", true) ?: true
+        TickerSettings.fontIdx = (t?.optInt("fontIdx", 0) ?: 0).coerceIn(0, fontDefs.size)
         undoStack.clear()
         redoStack.clear()
         lastSnapshot = list
