@@ -188,7 +188,7 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
         keyframeStartX = o.optDouble("keyframeStartX", 0.0).toFloat().coerceIn(-0.5f, 0.5f),
         keyframeEndX = o.optDouble("keyframeEndX", 0.0).toFloat().coerceIn(-0.5f, 0.5f),
         freezeFrameUri = freezeFile?.let { Uri.fromFile(it) },
-        freezeFrameAtMs = o.optLong("freezeFrameAtMs", 0L).coerceIn(0L, restoredDurationMs),
+        freezeFrameAtMs = o.optLong("freezeFrameAtMs", 0L).coerceIn(0L, (base.trimmedMs - 1L).coerceAtLeast(0L)),
         freezeFrameDurationMs = o.optLong("freezeFrameDurationMs", 1000L).coerceIn(1L, 10000L),
         grain = o.optBoolean("grain", false),
         text = o.optString("text", ""),
