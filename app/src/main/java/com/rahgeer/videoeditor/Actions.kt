@@ -297,8 +297,10 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                         .build()
                 )
                 .build()
-            val voiceFx = if (voiceoverVolume < 0.999f) {
-                listOf(AudioFxProcessor(voiceoverVolume.coerceIn(0f, 1.5f), 0, 0, 0, 0, voiceDur))
+            val fadeIn = voiceoverFadeInMs.coerceIn(0, voiceDur.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            val fadeOut = voiceoverFadeOutMs.coerceIn(0, voiceDur.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            val voiceFx = if (voiceoverVolume != 1f || fadeIn > 0 || fadeOut > 0) {
+                listOf(AudioFxProcessor(voiceoverVolume.coerceIn(0f, 1.5f), 0, 0, fadeIn, fadeOut, voiceDur))
             } else emptyList()
             val voiceEdited = EditedMediaItem.Builder(voiceItem)
                 .setRemoveVideo(true)

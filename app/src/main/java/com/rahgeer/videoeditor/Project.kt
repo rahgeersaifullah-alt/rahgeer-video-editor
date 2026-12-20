@@ -224,6 +224,8 @@ internal fun EditorCtx.saveProject(name: String, list: List<Clip> = clips.toList
         voiceoverUri?.let { root.put("voiceoverUri", it.toString()) }
         root.put("voiceoverVolume", voiceoverVolume.toDouble())
         root.put("voiceoverOffsetMs", voiceoverOffsetMs)
+        root.put("voiceoverFadeInMs", voiceoverFadeInMs)
+        root.put("voiceoverFadeOutMs", voiceoverFadeOutMs)
         val t = JSONObject()
         t.put("enabled", TickerSettings.enabled)
         t.put("text", TickerSettings.text)
@@ -264,6 +266,8 @@ internal fun EditorCtx.newProject() {
     voiceoverUri = null
     voiceoverVolume = 1f
     voiceoverOffsetMs = 0L
+    voiceoverFadeInMs = 0
+    voiceoverFadeOutMs = 0
     muteAll = false
     watermark = false
     transitionIdx = 0
@@ -332,6 +336,8 @@ internal fun EditorCtx.openProject(name: String) {
         voiceoverUri = if (voice.isNotEmpty()) Uri.parse(voice) else null
         voiceoverVolume = root.optDouble("voiceoverVolume", 1.0).toFloat().coerceIn(0f, 1.5f)
         voiceoverOffsetMs = root.optLong("voiceoverOffsetMs", 0L).coerceAtLeast(0L)
+        voiceoverFadeInMs = root.optInt("voiceoverFadeInMs", 0).coerceIn(0, 10000)
+        voiceoverFadeOutMs = root.optInt("voiceoverFadeOutMs", 0).coerceIn(0, 10000)
         val t = root.optJSONObject("ticker")
         if (t != null) {
             TickerSettings.enabled = t.optBoolean("enabled", true)
@@ -440,6 +446,8 @@ internal fun ProjectHost(ed: EditorCtx) {
                 ed.voiceoverUri,
                 ed.voiceoverVolume,
                 ed.voiceoverOffsetMs,
+                ed.voiceoverFadeInMs,
+                ed.voiceoverFadeOutMs,
                 TickerSettings.enabled,
                 TickerSettings.text,
                 TickerSettings.label,
