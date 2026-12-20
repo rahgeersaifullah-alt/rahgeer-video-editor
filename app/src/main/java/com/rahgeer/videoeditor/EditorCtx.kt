@@ -64,6 +64,8 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var exportProgress by mutableFloatStateOf(0f)
     var exportMessage by mutableStateOf("")
     var transformer by mutableStateOf<Transformer?>(null)
+    var exportFile by mutableStateOf<File?>(null)
+    var exportCancelled by mutableStateOf(false)
 
     var fontsVersion by mutableIntStateOf(0)
     var fontMsg by mutableStateOf("")
