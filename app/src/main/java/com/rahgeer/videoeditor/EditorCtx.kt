@@ -55,6 +55,8 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var soundEffectUri by mutableStateOf<Uri?>(null)
     var soundEffectVolume by mutableFloatStateOf(1f)
     var soundEffectOffsetMs by mutableLongStateOf(0L)
+    var soundEffectFadeInMs by mutableIntStateOf(0)
+    var soundEffectFadeOutMs by mutableIntStateOf(0)
     var lastExportUri by mutableStateOf<Uri?>(null)
     var lastExportIsAudio by mutableStateOf(false)
 
@@ -62,6 +64,8 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var exportProgress by mutableFloatStateOf(0f)
     var exportMessage by mutableStateOf("")
     var transformer by mutableStateOf<Transformer?>(null)
+    var exportFile by mutableStateOf<File?>(null)
+    var exportCancelled by mutableStateOf(false)
 
     var fontsVersion by mutableIntStateOf(0)
     var fontMsg by mutableStateOf("")
@@ -205,7 +209,9 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
             val effects: List<Effect> = if (c == null) {
                 emptyList()
             } else {
-                geometryEffects(c) + colorEffects(c)
+                geometryEffects(c) +
+                    (if (c.keyframeEnabled) listOf(keyframeEffect(c)) else emptyList()) +
+                    colorEffects(c)
             }
             exoPlayer.setVideoEffects(effects)
         } catch (e: Exception) {

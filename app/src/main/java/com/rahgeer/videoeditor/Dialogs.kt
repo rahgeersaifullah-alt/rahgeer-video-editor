@@ -172,6 +172,7 @@ internal fun ExportDialog(ed: EditorCtx) {
                     when {
                         failed -> "ایکسپورٹ ناکام"
                         done -> "ایکسپورٹ مکمل ہو گیا 🎉"
+                        exportState == 4 -> "گیلری میں محفوظ ہو رہی ہے…"
                         else -> "ایکسپورٹ جاری ہے…"
                     },
                     color = TextMain,
@@ -296,14 +297,13 @@ internal fun ExportDialog(ed: EditorCtx) {
 
                 if (exportState == 1) {
                     Button(
-                        onClick = {
-                            transformer?.cancel()
-                            exportState = 0
-                        },
+                        onClick = { cancelExport() },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))
                     ) {
                         Text("منسوخ کریں", color = TextMain)
                     }
+                } else if (exportState == 4) {
+                    Text("براہِ کرم انتظار کریں…", color = TextDim, fontSize = 12.sp)
                 } else {
                     if (done && lastExportUri != null) {
                         Button(
