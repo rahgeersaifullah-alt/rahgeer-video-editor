@@ -359,7 +359,13 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
             val hasText = clips.any { it.text.isNotBlank() }
             val hasSticker = clips.any { it.sticker.isNotEmpty() || it.shape.isNotEmpty() }
             val hasMusic = musicUri != null
-            val extra = (if (hasText) 1 else 0) + (if (hasSticker) 1 else 0) + (if (hasMusic) 1 else 0)
+            val hasVoiceover = voiceoverUri != null
+            val hasSubtitles = clips.any { it.subtitles.isNotEmpty() }
+            val extra = (if (hasText) 1 else 0) +
+                (if (hasSticker) 1 else 0) +
+                (if (hasMusic) 1 else 0) +
+                (if (hasVoiceover) 1 else 0) +
+                (if (hasSubtitles) 1 else 0)
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -453,6 +459,44 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
                                 "♫  موسیقی"
                             ) {
                                 activeTool = "موسیقی"
+                            }
+                        }
+                    }
+
+                    if (hasVoiceover) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(halfW))
+                            TrackBar(
+                                (totalTrimmed() / 1000f * dpPerSec).dp,
+                                Color(0xFFFF8A65),
+                                Color(0xFFE64A19),
+                                "🎙  وائس اوور"
+                            ) {
+                                activeTool = "وائس اوور"
+                            }
+                        }
+                    }
+
+                    if (hasSubtitles) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(halfW))
+                            clips.forEachIndexed { index, item ->
+                                val w = (item.trimmedMs / 1000f * dpPerSec).dp
+                                if (item.subtitles.isNotEmpty()) {
+                                    TrackBar(
+                                        w,
+                                        Color(0xFFFFCA28),
+                                        Color(0xFFF57F17),
+                                        "CC  ${item.subtitles.size} سب ٹائٹل"
+                                    ) {
+                                        selected = index
+                                        seekGlobal(startOf(index))
+                                        syncScroll()
+                                        activeTool = "سب ٹائٹل فائل"
+                                    }
+                                } else {
+                                    Spacer(Modifier.width(w).height(20.dp))
+                                }
                             }
                         }
                     }
