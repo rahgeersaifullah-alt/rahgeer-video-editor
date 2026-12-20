@@ -168,6 +168,11 @@ internal data class Clip(
     val fadeWhite: Boolean = false,
     val opacity: Float = 1f,
     val motionIdx: Int = 0,
+    val keyframeEnabled: Boolean = false,
+    val keyframeStartScale: Float = 1f,
+    val keyframeEndScale: Float = 1.2f,
+    val keyframeStartX: Float = 0f,
+    val keyframeEndX: Float = 0f,
     val grain: Boolean = false,
     val text: String = "",
     val textPos: Int = 2,
@@ -217,7 +222,7 @@ internal val categories = listOf(
         Tool("❄️", "فریز فریم"),
         Tool("🪟", "اسپلٹ اسکرین"),
         Tool("🖼️", "پکچر اِن پکچر"),
-        Tool("🔑", "کی فریم"),
+        Tool("🔑", "کی فریم", true, "کلپ کے آغاز اور اختتام پر زوم اور افقی حرکت کے کی فریم مقرر کریں"),
         Tool("📹", "اسٹیبلائزر")
     )),
     Category("🎵", "آڈیو", listOf(
@@ -229,7 +234,7 @@ internal val categories = listOf(
         Tool("🗣️", "وائس چینجر", true),
         Tool("🔕", "خاموش کریں", true),
         Tool("🎼", "آڈیو الگ کریں", true),
-        Tool("🔊", "ساؤنڈ ایفیکٹس"),
+        Tool("🔊", "ساؤنڈ ایفیکٹس", true),
         Tool("🎤", "وائس اوور", true)
     )),
     Category("🔤", "ٹیکسٹ", listOf(
