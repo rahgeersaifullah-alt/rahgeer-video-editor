@@ -522,7 +522,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
 
                     "ساؤنڈ ایفیکٹس" -> {
                         Text(
-                            if (soundEffectUri != null) "✅ ساؤنڈ ایفیکٹ منتخب ہے" else "ویڈیو میں کلک، دروازہ، دھماکے کے بجائے محفوظ عمومی صوتی اثرات یا دوسری مختصر آڈیو فائل شامل کریں۔",
+                            if (soundEffectUri != null) "✅ ساؤنڈ ایفیکٹ منتخب ہے" else "ویڈیو میں کلک، دروازے یا دیگر مختصر صوتی اثرات شامل کریں۔",
                             color = TextMain,
                             fontSize = 13.sp
                         )
