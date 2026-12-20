@@ -507,15 +507,22 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                 exportProgress = 100f
                 exportState = 4
                 scope.launch {
-                    val saved = withContext(Dispatchers.IO) {
-                        saveToGallery(context, outFile, audioOnly)
+                    // Gallery insertion can fail independently after encoding succeeds
+                    // (for example, MediaStore permission or storage-provider errors).
+                    // Keep the encoded file and always leave the export UI in a finished state.
+                    val saved = try {
+                        withContext(Dispatchers.IO) {
+                            saveToGallery(context, outFile, audioOnly)
+                        }
+                    } catch (_: Exception) {
+                        null
                     }
                     lastExportUri = saved
                     exportMessage = if (saved != null) {
                         if (audioOnly) "آڈیو محفوظ ہو گئی (Music/Rahgeer)"
                         else "ویڈیو گیلری میں محفوظ ہو گئی (Movies/Rahgeer)"
                     } else {
-                        "فائل اس جگہ محفوظ ہوئی:\n${outFile.absolutePath}"
+                        "گیلری میں محفوظ نہیں ہو سکی۔ فائل یہاں موجود ہے:\n${outFile.absolutePath}"
                     }
                     exportFile = null
                     transformer = null
