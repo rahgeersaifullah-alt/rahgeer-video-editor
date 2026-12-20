@@ -221,13 +221,18 @@ internal data class Clip(
     val outDur: Long get() = (trimmedMs / speed).toLong()
 }
 
-internal fun mapTimelinePositionToOutputTime(clips: List<Clip>, positionMs: Long): Long {
-    val totalSourceDuration = clips.sumOf { it.trimmedMs.coerceAtLeast(0L) }
+internal data class TimelineSegment(val sourceDurationMs: Long, val speed: Float)
+
+internal fun mapTimelinePositionToOutputTime(
+    segments: List<TimelineSegment>,
+    positionMs: Long
+): Long {
+    val totalSourceDuration = segments.sumOf { it.sourceDurationMs.coerceAtLeast(0L) }
     var remaining = positionMs.coerceIn(0L, totalSourceDuration)
     var output = 0L
-    for (clip in clips) {
-        val sourceDuration = clip.trimmedMs.coerceAtLeast(0L)
-        val speed = clip.speed.takeIf { it.isFinite() && it > 0f } ?: 1f
+    for (segment in segments) {
+        val sourceDuration = segment.sourceDurationMs.coerceAtLeast(0L)
+        val speed = segment.speed.takeIf { it.isFinite() && it > 0f } ?: 1f
         val outputDuration = (sourceDuration.toDouble() / speed.toDouble())
             .toLong().coerceAtLeast(0L)
         if (remaining >= sourceDuration) {
@@ -238,13 +243,19 @@ internal fun mapTimelinePositionToOutputTime(clips: List<Clip>, positionMs: Long
             break
         }
     }
-    val totalOutputDuration = clips.sumOf { clip ->
-        val duration = clip.trimmedMs.coerceAtLeast(0L)
-        val speed = clip.speed.takeIf { it.isFinite() && it > 0f } ?: 1f
+    val totalOutputDuration = segments.sumOf { segment ->
+        val duration = segment.sourceDurationMs.coerceAtLeast(0L)
+        val speed = segment.speed.takeIf { it.isFinite() && it > 0f } ?: 1f
         (duration.toDouble() / speed.toDouble()).toLong().coerceAtLeast(0L)
     }
     return output.coerceIn(0L, totalOutputDuration)
 }
+
+internal fun mapTimelinePositionToOutputTime(clips: List<Clip>, positionMs: Long): Long =
+    mapTimelinePositionToOutputTime(
+        clips.map { TimelineSegment(it.trimmedMs, it.speed) },
+        positionMs
+    )
 
 internal data class Tool(
     val icon: String,
