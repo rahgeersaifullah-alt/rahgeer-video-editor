@@ -221,6 +221,31 @@ internal data class Clip(
     val outDur: Long get() = (trimmedMs / speed).toLong()
 }
 
+internal fun outputTimeAtTimelinePosition(clips: List<Clip>, positionMs: Long): Long {
+    val totalSourceDuration = clips.sumOf { it.trimmedMs.coerceAtLeast(0L) }
+    var remaining = positionMs.coerceIn(0L, totalSourceDuration)
+    var output = 0L
+    for (clip in clips) {
+        val sourceDuration = clip.trimmedMs.coerceAtLeast(0L)
+        val speed = clip.speed.takeIf { it.isFinite() && it > 0f } ?: 1f
+        val outputDuration = (sourceDuration.toDouble() / speed.toDouble())
+            .toLong().coerceAtLeast(0L)
+        if (remaining >= sourceDuration) {
+            output += outputDuration
+            remaining -= sourceDuration
+        } else {
+            output += (remaining.toDouble() / speed.toDouble()).toLong().coerceAtLeast(0L)
+            break
+        }
+    }
+    val totalOutputDuration = clips.sumOf { clip ->
+        val duration = clip.trimmedMs.coerceAtLeast(0L)
+        val speed = clip.speed.takeIf { it.isFinite() && it > 0f } ?: 1f
+        (duration.toDouble() / speed.toDouble()).toLong().coerceAtLeast(0L)
+    }
+    return output.coerceIn(0L, totalOutputDuration)
+}
+
 internal data class Tool(
     val icon: String,
     val label: String,
