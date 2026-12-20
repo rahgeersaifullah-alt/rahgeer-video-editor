@@ -73,17 +73,42 @@ fun EditorScreen() {
 
     EditorEffects(ed)
 
-    Column(modifier = Modifier.fillMaxSize().background(Bg)) {
-        ProjectBar(ed)
-        TopBar(ed)
-        PreviewArea(ed)
-        EditorHubBar(ed)
-        TransportBar(ed)
-        TimelineArea(ed)
-        CutBar(ed)
-        ToolPanel(ed)
-        TickerPanel(ed)
-        ToolBar(ed)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Bg)) {
+        val wideEditor = maxWidth >= 700.dp
+        if (wideEditor) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                EditorSideRail(ed, Modifier.width(68.dp).fillMaxHeight())
+                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    ProjectBar(ed)
+                    TopBar(ed)
+                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            PreviewArea(ed)
+                            TransportBar(ed)
+                        }
+                        RadialToolMenu(ed, Modifier.width(184.dp).fillMaxHeight())
+                    }
+                    TimelineArea(ed)
+                    CutBar(ed)
+                    ToolPanel(ed)
+                    TickerPanel(ed)
+                    ToolBar(ed)
+                }
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                ProjectBar(ed)
+                TopBar(ed)
+                PreviewArea(ed)
+                EditorHubBar(ed)
+                TransportBar(ed)
+                TimelineArea(ed)
+                CutBar(ed)
+                ToolPanel(ed)
+                TickerPanel(ed)
+                ToolBar(ed)
+            }
+        }
     }
 
     DrawDialog(ed)
