@@ -95,6 +95,11 @@ private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject
     o.put("fadeWhite", c.fadeWhite)
     o.put("opacity", c.opacity.toDouble())
     o.put("motionIdx", c.motionIdx)
+    o.put("keyframeEnabled", c.keyframeEnabled)
+    o.put("keyframeStartScale", c.keyframeStartScale.toDouble())
+    o.put("keyframeEndScale", c.keyframeEndScale.toDouble())
+    o.put("keyframeStartX", c.keyframeStartX.toDouble())
+    o.put("keyframeEndX", c.keyframeEndX.toDouble())
     o.put("grain", c.grain)
     o.put("text", c.text)
     o.put("textPos", c.textPos)
@@ -158,6 +163,11 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
         fadeWhite = o.optBoolean("fadeWhite", false),
         opacity = o.optDouble("opacity", 1.0).toFloat().coerceIn(0.1f, 1f),
         motionIdx = o.optInt("motionIdx", 0).coerceIn(motionNames.indices),
+        keyframeEnabled = o.optBoolean("keyframeEnabled", false),
+        keyframeStartScale = o.optDouble("keyframeStartScale", 1.0).toFloat().coerceIn(1f, 2f),
+        keyframeEndScale = o.optDouble("keyframeEndScale", 1.2).toFloat().coerceIn(1f, 2f),
+        keyframeStartX = o.optDouble("keyframeStartX", 0.0).toFloat().coerceIn(-0.5f, 0.5f),
+        keyframeEndX = o.optDouble("keyframeEndX", 0.0).toFloat().coerceIn(-0.5f, 0.5f),
         grain = o.optBoolean("grain", false),
         text = o.optString("text", ""),
         textPos = o.optInt("textPos", 2).coerceIn(textPosY.indices),
