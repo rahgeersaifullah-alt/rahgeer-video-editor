@@ -227,66 +227,87 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                     }
                 }
             } else {
-                AndroidView(
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            useController = false
-                            player = exoPlayer
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-                val (previewClipIndex, previewLocalMs) = locate(playheadMs.coerceAtMost(totalTrimmed()))
-                val previewClip = clips.getOrNull(previewClipIndex)
-                val previewSubtitle = previewClip?.let { clip ->
-                    val clipTimeMs = (previewLocalMs / clip.speed.coerceAtLeast(0.01f)).toLong()
-                    clip.subtitles.firstOrNull { cue ->
-                        clipTimeMs >= cue.startMs && clipTimeMs < cue.endMs
-                    }?.text
-                }
-                if (!previewSubtitle.isNullOrBlank()) {
-                    Text(
-                        previewSubtitle,
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = 18.dp, vertical = 22.dp)
-                            .background(Color(0xCC000000), RoundedCornerShape(10.dp))
-                            .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
-                }
-                val badge = when (resolution) {
-                    "4K" -> "4K ULTRA HD"
-                    "1080p" -> "1080p HD"
-                    else -> "720p HD"
-                }
-                Text(
-                    badge,
-                    color = Color.Black,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .background(Gold, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-                if (!isPlaying) {
+                // Keep the actual video frame centered and dominant instead of
+                // stretching it across a tall/empty preview panel.
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val frameWidth = minOf(
+                        maxWidth - 12.dp,
+                        (maxHeight - 12.dp) * (16f / 9f)
+                    ).coerceAtLeast(1.dp)
+                    val frameHeight = (frameWidth * 9f / 16f).coerceAtLeast(1.dp)
                     Box(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(NeonBrush)
-                            .border(2.dp, GlowBorder, CircleShape)
-                            .clickable { togglePlay() },
-                        contentAlignment = Alignment.Center
+                            .width(frameWidth)
+                            .height(frameHeight)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.Black)
+                            .border(1.dp, Color(0x664F72FF), RoundedCornerShape(10.dp))
                     ) {
-                        Text("▶", fontSize = 28.sp, color = TextMain)
+                        AndroidView(
+                            factory = { ctx ->
+                                PlayerView(ctx).apply {
+                                    useController = false
+                                    player = exoPlayer
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        val (previewClipIndex, previewLocalMs) = locate(playheadMs.coerceAtMost(totalTrimmed()))
+                        val previewClip = clips.getOrNull(previewClipIndex)
+                        val previewSubtitle = previewClip?.let { clip ->
+                            val clipTimeMs = (previewLocalMs / clip.speed.coerceAtLeast(0.01f)).toLong()
+                            clip.subtitles.firstOrNull { cue ->
+                                clipTimeMs >= cue.startMs && clipTimeMs < cue.endMs
+                            }?.text
+                        }
+                        if (!previewSubtitle.isNullOrBlank()) {
+                            Text(
+                                previewSubtitle,
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 18.dp, vertical = 12.dp)
+                                    .background(Color(0xCC000000), RoundedCornerShape(10.dp))
+                                    .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                        val badge = when (resolution) {
+                            "4K" -> "4K ULTRA HD"
+                            "1080p" -> "1080p HD"
+                            else -> "720p HD"
+                        }
+                        Text(
+                            badge,
+                            color = Color.Black,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(8.dp)
+                                .background(Gold, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                        if (!isPlaying) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .size(64.dp)
+                                    .clip(CircleShape)
+                                    .background(NeonBrush)
+                                    .border(2.dp, GlowBorder, CircleShape)
+                                    .clickable { togglePlay() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("▶", fontSize = 28.sp, color = TextMain)
+                            }
+                        }
                     }
                 }
             }
