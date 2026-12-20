@@ -96,7 +96,7 @@ fun EditorScreen() {
                             .fillMaxWidth()
                             .background(Color(0xFF0B0E17))
                     ) {
-                        EditorSideRail(ed, Modifier.width(54.dp).fillMaxHeight())
+                        EditorSideRail(ed, Modifier.width(68.dp).fillMaxHeight())
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -108,7 +108,7 @@ fun EditorScreen() {
                             // down to a narrow strip on landscape screens.
                             Row(
                                 modifier = Modifier
-                                    .weight(2.25f)
+                                    .weight(1.55f)
                                     .fillMaxWidth()
                             ) {
                                 Column(
