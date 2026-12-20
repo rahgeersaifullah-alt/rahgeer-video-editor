@@ -21,11 +21,23 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 
+private fun shiftSubtitleCue(cue: SubtitleCue, deltaMs: Long, maxDurationMs: Long): SubtitleCue? {
+    val duration = maxDurationMs.coerceAtLeast(0L)
+    val cueDuration = cue.endMs - cue.startMs
+    if (cue.startMs < 0L || cueDuration <= 0L || cueDuration > duration) return null
+    val newStart = (cue.startMs + deltaMs).coerceIn(0L, duration - cueDuration)
+    return cue.copy(startMs = newStart, endMs = newStart + cueDuration)
+}
+
 @Composable
 internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
     with(ed) {
     var editingCueIndex by remember { mutableStateOf(-1) }
     var editingCueText by remember { mutableStateOf("") }
+    LaunchedEffect(selected) {
+        editingCueIndex = -1
+        editingCueText = ""
+    }
     val fv = fontsVersion
     val fontLabels = listOf("ڈیفالٹ") + fontDefs.mapIndexed { i, d ->
         d.name + if (getTypeface(context, i + 1) != null) "" else " ⬇"
@@ -110,9 +122,40 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                         modifier = Modifier.clickable {
                                             val remaining = cur.subtitles.filterIndexed { index, _ -> index != cueIndex }
                                             updateClip(cur.copy(subtitles = remaining))
-                                            if (editingCueIndex == cueIndex) editingCueIndex = -1
+                                            when {
+                                                editingCueIndex == cueIndex -> editingCueIndex = -1
+                                                editingCueIndex > cueIndex -> editingCueIndex -= 1
+                                            }
                                         }.padding(horizontal = 6.dp)
                                     )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    SmallAction("◀ 0.5 سیکنڈ") {
+                                        val shifted = shiftSubtitleCue(cue, -500L, cur.outDur)
+                                        if (shifted == null) {
+                                            toast("سب ٹائٹل کا دورانیہ کلپ کی حد میں درست نہیں")
+                                        } else {
+                                            val updated = cur.subtitles.mapIndexed { index, existing ->
+                                                if (index == cueIndex) shifted else existing
+                                            }.sortedBy { it.startMs }
+                                            updateClip(cur.copy(subtitles = updated))
+                                        }
+                                    }
+                                    SmallAction("0.5 سیکنڈ ▶") {
+                                        val shifted = shiftSubtitleCue(cue, 500L, cur.outDur)
+                                        if (shifted == null) {
+                                            toast("سب ٹائٹل کا دورانیہ کلپ کی حد میں درست نہیں")
+                                        } else {
+                                            val updated = cur.subtitles.mapIndexed { index, existing ->
+                                                if (index == cueIndex) shifted else existing
+                                            }.sortedBy { it.startMs }
+                                            updateClip(cur.copy(subtitles = updated))
+                                        }
+                                    }
                                 }
                             }
                             if (editingCueIndex in cur.subtitles.indices) {
