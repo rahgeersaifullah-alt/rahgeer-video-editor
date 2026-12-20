@@ -745,7 +745,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier.size(178.dp).clip(CircleShape)
+                modifier = Modifier.size(142.dp).clip(CircleShape)
                     .background(Brush.radialGradient(listOf(Color(0xFF34354B), Color(0xFF171C2A))))
                     .border(2.dp, Color(0xFF59627A), CircleShape)
             ) {
@@ -780,7 +780,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                     Text("REC", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
-                    modifier = Modifier.align(Alignment.Center).size(60.dp).clip(CircleShape)
+                    modifier = Modifier.align(Alignment.Center).size(50.dp).clip(CircleShape)
                         .background(NeonBrush).border(2.dp, Color(0xFFB99BFF), CircleShape)
                         .clickable { activeTool = "لیئر" },
                     contentAlignment = Alignment.Center
