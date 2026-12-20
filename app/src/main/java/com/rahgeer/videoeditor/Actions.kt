@@ -488,7 +488,7 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
                 toast("پہلے ویڈیو چنیں")
             }
         }
-        "سائز / ریشو", "موسیقی", "وائس اوور", "ٹرانزیشنز", "ایکسپورٹ سیٹنگ" -> activeTool = tool.label
+        "سائز / ریشو", "موسیقی", "وائس اوور", "ساؤنڈ ایفیکٹس", "ٹرانزیشنز", "ایکسپورٹ سیٹنگ" -> activeTool = tool.label
         "واٹر مارک" -> {
             watermark = !watermark
             toast(if (watermark) "واٹر مارک آن" else "واٹر مارک بند")
@@ -549,8 +549,13 @@ internal fun EditorCtx.onVoiceoverPicked(uri: Uri?) {
 }
 
 internal fun EditorCtx.onMusicPicked(uri: Uri?) {
-    if (uri != null) persistUris(context, listOf(uri))
-    if (uri != null) {
+    if (uri == null) return
+    persistUris(context, listOf(uri))
+    if (activeTool == "ساؤنڈ ایفیکٹس") {
+        soundEffectUri = uri
+        soundEffectOffsetMs = playheadMs.coerceAtLeast(0L)
+        toast("ساؤنڈ ایفیکٹ ٹریک شامل ہو گیا")
+    } else {
         musicUri = uri
         musicOffsetMs = 0L
         toast("موسیقی منتخب ہو گئی")
