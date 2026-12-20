@@ -250,7 +250,8 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     }
     val voice = voiceoverUri
     if (!audioOnly && voice != null) {
-        val voiceDur = audioDurationMs(context, voice)
+        val totalVideoDuration = clips.sumOf { it.outDur }
+        val voiceDur = minOf(audioDurationMs(context, voice), totalVideoDuration)
         if (voiceDur > 0L) {
             val voiceItem = MediaItem.Builder()
                 .setUri(voice)
