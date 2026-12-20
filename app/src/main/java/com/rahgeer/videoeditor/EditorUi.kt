@@ -283,6 +283,38 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
 }
 
 @Composable
+internal fun ColumnScope.EditorHubBar(ed: EditorCtx) {
+    with(ed) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .background(Color(0xFF111723))
+                .padding(horizontal = 9.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            listOf(
+                Triple("▣", "میڈیا", { pickVideos() }),
+                Triple("♫", "آڈیو", { activeTool = "موسیقی" }),
+                Triple("✦", "ایفیکٹ", { activeTool = "ایفیکٹس" }),
+                Triple("T", "لیئر / ٹیکسٹ", { activeTool = "ٹیکسٹ شامل کریں" })
+            ).forEach { item ->
+                Column(
+                    modifier = Modifier.weight(1f).height(49.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF293246), Color(0xFF1B2230))))
+                        .border(1.dp, Color(0x334F72FF), RoundedCornerShape(12.dp))
+                        .clickable { item.third() },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(item.first, color = Color(0xFFB99BFF), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(item.second, color = TextMain, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun ColumnScope.TransportBar(ed: EditorCtx) {
     with(ed) {
         Row(
