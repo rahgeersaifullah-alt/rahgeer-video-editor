@@ -742,6 +742,7 @@ internal fun EditorSideRail(ed: EditorCtx, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
+    var showHelp by remember { mutableStateOf(false) }
     with(ed) {
         Box(
             modifier = modifier.background(Color(0xFF101622)),
@@ -806,7 +807,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                             .clickable {
                                 when (index) {
                                     0 -> undo()
-                                    1 -> toast("میڈیا شامل کریں، ٹائم لائن پر کلپ منتخب کریں، پھر نیچے ٹول استعمال کریں۔")
+                                    1 -> showHelp = true
                                     else -> togglePlay()
                                 }
                             },
@@ -822,6 +823,28 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp)
+            )
+        }
+        if (showHelp) {
+            AlertDialog(
+                onDismissRequest = { showHelp = false },
+                title = { Text("Rahgeer Video Editor — مدد", color = TextMain) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("1. Media سے ایک یا زیادہ ویڈیوز شامل کریں۔", color = TextMain)
+                        Text("2. ٹائم لائن پر کلپ منتخب کریں اور پلے ہیڈ کو مطلوبہ جگہ رکھیں۔", color = TextMain)
+                        Text("3. نیچے Cut، Split، Speed، Crop، Rotate، Adjust، Filter اور Effect استعمال کریں۔", color = TextMain)
+                        Text("4. دائیں گول مینو سے Audio، Effect، Layer اور REC کھولیں۔", color = TextMain)
+                        Text("5. Save Project سے کام محفوظ کریں اور Export سے ویڈیو بنائیں۔", color = TextMain)
+                        Text("Undo اور Play کے بٹن گول مینو کے دائیں جانب ہیں۔", color = TextDim)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showHelp = false }) {
+                        Text("سمجھ گیا", color = Color(0xFFB99BFF))
+                    }
+                },
+                containerColor = Panel
             )
         }
     }
