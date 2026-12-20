@@ -238,7 +238,15 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                     .build()
             )
             .build()
-        sequences.add(EditedMediaItemSequence(listOf(EditedMediaItem.Builder(musicItem).build())))
+        val musicAudioFx = if (musicVolume < 0.999f) {
+            listOf(AudioFxProcessor(musicVolume.coerceIn(0f, 1.5f), 0, 0, 0, 0, endMs))
+        } else {
+            emptyList()
+        }
+        val musicEdited = EditedMediaItem.Builder(musicItem)
+            .setEffects(Effects(musicAudioFx, emptyList()))
+            .build()
+        sequences.add(EditedMediaItemSequence(listOf(musicEdited)))
     }
     val project = Composition.Builder(sequences).build()
 
