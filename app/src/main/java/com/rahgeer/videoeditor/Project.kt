@@ -354,11 +354,36 @@ internal fun ColumnScope.ProjectBar(ed: EditorCtx) {
 internal fun ProjectHost(ed: EditorCtx) {
     val ps = ProjectState
 
-    LaunchedEffect(Unit) {
-        snapshotFlow { ed.clips.toList() }.collectLatest { snap ->
+    // Autosave must react to editor settings as well as clip-list edits.
+    // Otherwise changing music, aspect ratio, export quality or ticker options
+    // could be lost when the app is closed before the next clip edit.
+    LaunchedEffect(ed) {
+        snapshotFlow {
+            listOf(
+                ed.clips.toList(),
+                ed.resolution,
+                ed.fps,
+                ed.quality,
+                ed.aspectIdx,
+                ed.transitionIdx,
+                ed.muteAll,
+                ed.watermark,
+                ed.musicUri,
+                TickerSettings.enabled,
+                TickerSettings.text,
+                TickerSettings.label,
+                TickerSettings.colorIdx,
+                TickerSettings.speedIdx,
+                TickerSettings.urduStyle,
+                TickerSettings.fontIdx
+            )
+        }.collectLatest {
             delay(2500)
-            if (snap.isNotEmpty()) {
-                withContext(Dispatchers.IO) { ed.saveProject("_autosave", snap) }
+            if (ed.clips.isNotEmpty()) {
+                withContext(Dispatchers.IO) {
+                    ed.saveProject("_autosave", ed.clips.toList())
+                }
+                ProjectState.hasAutosave = File(ed.projectsDir(), "_autosave.json").exists()
             }
         }
     }
