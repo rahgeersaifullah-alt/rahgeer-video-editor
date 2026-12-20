@@ -62,6 +62,9 @@ fun EditorScreen() {
     ed.subtitlePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri -> ed.onSubtitlePicked(uri) }
+    ed.voiceoverPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri -> ed.onVoiceoverPicked(uri) }
 
     EditorEffects(ed)
 
