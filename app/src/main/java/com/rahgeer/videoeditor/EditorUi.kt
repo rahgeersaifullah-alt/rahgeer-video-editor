@@ -129,31 +129,28 @@ private fun QuickChip(icon: String, label: String, ready: Boolean, onClick: () -
 private fun GlowTool(tool: Tool, active: Boolean, onClick: () -> Unit) {
     Column(
         modifier = Modifier
-            .width(60.dp)
-            .height(64.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .width(68.dp)
+            .height(72.dp)
+            .clip(RoundedCornerShape(13.dp))
             .background(
-                if (active) Brush.verticalGradient(listOf(Color(0xFF7C4DFF), Color(0xFF4527A0)))
-                else ClearBrush
+                if (active) Brush.verticalGradient(listOf(Color(0xFF783BFF), Color(0xFF4520A8)))
+                else Brush.verticalGradient(listOf(Color(0xFF252A3A), Color(0xFF171C29)))
             )
-            .border(1.dp, if (active) GlowBorder else ClearBrush, RoundedCornerShape(12.dp))
+            .border(1.dp, if (active) Color(0xFFB99BFF) else Color(0x223D5AFE), RoundedCornerShape(13.dp))
             .clickable(enabled = tool.ready) { onClick() }
-            .padding(2.dp),
+            .padding(3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(tool.icon, fontSize = 20.sp, color = if (tool.ready) TextMain else Color(0x66FFFFFF))
+        Text(tool.icon, fontSize = 21.sp, color = if (tool.ready) TextMain else Color(0x66FFFFFF))
         Text(
             tool.label,
-            fontSize = 9.sp,
-            lineHeight = 11.sp,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
             color = if (tool.ready) TextMain else TextDim,
             textAlign = TextAlign.Center,
             maxLines = 2
         )
-        if (tool.ready) {
-            Text("⭐", fontSize = 8.sp, color = Gold)
-        }
     }
 }
 
@@ -163,31 +160,38 @@ internal fun ColumnScope.TopBar(ed: EditorCtx) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(SoftBg)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .background(Color(0xFF111723))
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text("راہگیر", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Video Editor", color = Color(0xFFB388FF), fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Box(
+                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp))
+                        .background(NeonBrush).border(1.dp, Color(0xFFB99BFF), RoundedCornerShape(11.dp)),
+                    contentAlignment = Alignment.Center
+                ) { Text("▶", color = TextMain, fontSize = 21.sp, fontWeight = FontWeight.Black) }
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text("RAHGEER", color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("VIDEO EDITOR", color = Color(0xFFB99BFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NeonChip("⚙️ سیٹنگ") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NeonChip("⚙") {
                     TickerSettings.shown = false
                     activeTool = "ایکسپورٹ سیٹنگ"
                 }
-                NeonChip("📤 ایکسپورٹ", filled = true) {
+                NeonChip("محفوظ") {
+                    if (saveProject(ProjectState.name)) toast("پراجیکٹ محفوظ ہو گیا")
+                    else toast("پراجیکٹ محفوظ نہیں ہو سکا")
+                }
+                NeonChip("⬆ ایکسپورٹ", filled = true) {
                     if (exportState == 0) startExport()
                 }
             }
         }
     }
 }
-
 @Composable
 internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
     with(ed) {
@@ -549,101 +553,96 @@ internal fun ColumnScope.CutBar(ed: EditorCtx) {
     with(ed) {
         if (clips.isNotEmpty()) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF0E0B26))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111723))
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        "کاٹنے کا طریقہ: ٹائم لائن کو کھینچ کر سفید لکیر کٹ کی جگہ پر لائیں، پھر ✂️ دبائیں",
-                        color = TextDim,
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        "🔍➖",
-                        fontSize = 14.sp,
-                        color = TextMain,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(CardBrush)
-                            .clickable { zoom(0.7f) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                    Text(
-                        "🔍➕",
-                        fontSize = 14.sp,
-                        color = TextMain,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(CardBrush)
-                            .clickable { zoom(1.4f) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("QUICK EDIT", color = Color(0xFFB99BFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("ٹائم لائن کو سفید پلے ہیڈ پر لا کر کٹ لگائیں", color = TextDim, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        NeonChip("−") { zoom(0.7f) }
+                        NeonChip("+") { zoom(1.4f) }
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CutButton("✂️", "یہاں سے کاٹیں", true, Modifier.weight(1.5f)) { splitAtPlayhead() }
-                    CutButton("⬅️", "بائیں حذف", false, Modifier.weight(1f)) { trimAtPlayhead(true) }
-                    CutButton("➡️", "دائیں حذف", false, Modifier.weight(1f)) { trimAtPlayhead(false) }
-                    CutButton("🗑️", "کلپ حذف", false, Modifier.weight(1f)) { deleteSelected() }
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    CutButton("✂", "Split", true, Modifier.weight(1.1f)) { splitAtPlayhead() }
+                    CutButton("◀", "Trim L", false, Modifier.weight(1f)) { trimAtPlayhead(true) }
+                    CutButton("▶", "Trim R", false, Modifier.weight(1f)) { trimAtPlayhead(false) }
+                    CutButton("🗑", "Delete", false, Modifier.weight(1f)) { deleteSelected() }
                 }
             }
         }
     }
 }
-
 @Composable
 internal fun ColumnScope.ToolBar(ed: EditorCtx) {
     with(ed) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF0E0B26))
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .background(Color(0xFF0D121D))
+                .padding(top = 5.dp, bottom = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            QuickChip("✨", "Auto Enhance", true) { autoEnhance() }
-            QuickChip("🖼️", "Background Remover", false) {
-                toast("Not Configured: اس کے لیے AI سروس جوڑنی ہو گی")
-            }
-            QuickChip("🎙️", "Speech to Text", false) {
-                toast("Not Configured: اس کے لیے AI سروس جوڑنی ہو گی")
-            }
-            QuickChip("🪄", "AI Magic Edit", false) {
-                toast("Not Configured: اس کے لیے AI سروس جوڑنی ہو گی")
-            }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color(0xFF17123F), Color(0xFF0D0A26))))
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 4.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            categories.forEach { cat ->
-                Column(
-                    modifier = Modifier
-                        .width(46.dp)
-                        .height(64.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF241F4A)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(cat.icon, fontSize = 16.sp, color = Gold)
-                    Text(cat.label, fontSize = 9.sp, color = Gold, maxLines = 1)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                QuickChip("✨", "Auto Enhance", true) { autoEnhance() }
+                QuickChip("🖼", "Background Remover", false) {
+                    toast("اس فیچر کے لیے AI سروس درکار ہے")
                 }
-                cat.tools.forEach { tool ->
+                QuickChip("🎙", "Speech to Text", false) {
+                    toast("اس فیچر کے لیے AI سروس درکار ہے")
+                }
+                QuickChip("🪄", "AI Magic Edit", false) {
+                    toast("اس فیچر کے لیے AI سروس درکار ہے")
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val featured = listOf(
+                    Tool("✂", "کاٹیں", true), Tool("⇆", "تقسیم", true),
+                    Tool("◴", "رفتار", true), Tool("▣", "کراپ", true),
+                    Tool("↻", "گھمائیں", true), Tool("☷", "رنگ درست کریں", true),
+                    Tool("◉", "فلٹرز", true), Tool("✦", "ایفیکٹس", true),
+                    Tool("▤", "سائز / ریشو", true), Tool("🗑", "حذف", true)
+                )
+                featured.forEach { tool ->
                     GlowTool(tool, isActive(tool)) { onToolClick(tool) }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                categories.forEach { cat ->
+                    Column(
+                        modifier = Modifier.width(54.dp).height(60.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Color(0xFF252D3D))
+                            .border(1.dp, Color(0x223D5AFE), RoundedCornerShape(11.dp))
+                            .clickable {
+                                val first = cat.tools.firstOrNull { it.ready }
+                                if (first != null) onToolClick(first)
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(cat.icon, fontSize = 18.sp, color = Color(0xFFB99BFF))
+                        Text(cat.label, fontSize = 10.sp, color = TextMain, maxLines = 1)
+                    }
+                    cat.tools.forEach { tool ->
+                        GlowTool(tool, isActive(tool)) { onToolClick(tool) }
+                    }
                 }
             }
         }
