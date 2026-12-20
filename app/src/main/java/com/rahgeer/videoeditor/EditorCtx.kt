@@ -3,6 +3,8 @@ package com.rahgeer.videoeditor
 
 import android.content.Context
 import android.net.Uri
+import android.media.MediaRecorder
+import java.io.File
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
@@ -73,8 +75,72 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     lateinit var musicPicker: ActivityResultLauncher<String>
     lateinit var voiceoverPicker: ActivityResultLauncher<String>
     lateinit var subtitlePicker: ActivityResultLauncher<String>
+    lateinit var recordAudioPermission: ActivityResultLauncher<String>
+    var isRecordingVoiceover by mutableStateOf(false)
+    private var voiceRecorder: MediaRecorder? = null
+    private var voiceRecordingFile: File? = null
 
     val exoPlayer: ExoPlayer = ExoPlayer.Builder(context).build()
+
+    fun startVoiceoverRecording() {
+        if (isRecordingVoiceover) return
+        try {
+            val file = File(context.cacheDir, "rahgeer_voice_${System.currentTimeMillis()}.m4a")
+            val recorder = MediaRecorder()
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioEncodingBitRate(128000)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setOutputFile(file.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            voiceRecorder = recorder
+            voiceRecordingFile = file
+            isRecordingVoiceover = true
+            toast("وائس اوور ریکارڈنگ شروع ہو گئی")
+        } catch (e: Exception) {
+            try { voiceRecorder?.release() } catch (_: Exception) {}
+            voiceRecorder = null
+            isRecordingVoiceover = false
+            toast("ریکارڈنگ شروع نہیں ہو سکی، مائیک کی اجازت چیک کریں")
+        }
+    }
+
+    fun stopVoiceoverRecording() {
+        val recorder = voiceRecorder ?: return
+        try {
+            recorder.stop()
+            val file = voiceRecordingFile
+            if (file != null && file.exists() && file.length() > 1024L) {
+                voiceoverUri = Uri.fromFile(file)
+                toast("وائس اوور ریکارڈ ہو کر ٹریک میں شامل ہو گیا")
+            } else {
+                toast("ریکارڈنگ بہت مختصر تھی")
+                file?.delete()
+            }
+        } catch (e: Exception) {
+            voiceRecordingFile?.delete()
+            toast("ریکارڈنگ محفوظ نہیں ہو سکی")
+        } finally {
+            try { recorder.reset() } catch (_: Exception) {}
+            recorder.release()
+            voiceRecorder = null
+            voiceRecordingFile = null
+            isRecordingVoiceover = false
+        }
+    }
+
+    fun releaseVoiceRecorder() {
+        if (isRecordingVoiceover) {
+            try { voiceRecorder?.stop() } catch (_: Exception) {}
+            try { voiceRecorder?.release() } catch (_: Exception) {}
+            voiceRecordingFile?.delete()
+            voiceRecorder = null
+            voiceRecordingFile = null
+            isRecordingVoiceover = false
+        }
+    }
 
     fun toast(message: String) {
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
