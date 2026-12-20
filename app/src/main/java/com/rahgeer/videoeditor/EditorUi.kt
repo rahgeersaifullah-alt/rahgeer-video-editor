@@ -126,10 +126,14 @@ private fun QuickChip(icon: String, label: String, ready: Boolean, onClick: () -
 }
 
 @Composable
-private fun GlowTool(tool: Tool, active: Boolean, onClick: () -> Unit) {
+private fun GlowTool(
+    tool: Tool,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Column(
-        modifier = Modifier
-            .width(68.dp)
+        modifier = modifier
             .height(72.dp)
             .clip(RoundedCornerShape(13.dp))
             .background(
@@ -641,11 +645,10 @@ internal fun ColumnScope.ToolBar(ed: EditorCtx) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(76.dp)
+                .height(82.dp)
                 .background(Color(0xFF171B27))
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 5.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val featured = listOf(
@@ -656,7 +659,24 @@ internal fun ColumnScope.ToolBar(ed: EditorCtx) {
                 Tool("▤", "Ratio", true), Tool("🗑", "Delete", true)
             )
             featured.forEach { tool ->
-                GlowTool(tool, isActive(tool)) { onToolClick(tool) }
+                val canonical = when (tool.label) {
+                    "Cut" -> "کاٹیں"
+                    "Split" -> "تقسیم"
+                    "Speed" -> "رفتار"
+                    "Crop" -> "کراپ"
+                    "Rotate" -> "گھمائیں"
+                    "Adjust" -> "رنگ درست کریں"
+                    "Filter" -> "فلٹرز"
+                    "Effect" -> "ایفیکٹس"
+                    "Ratio" -> "سائز / ریشو"
+                    "Delete" -> "حذف"
+                    else -> tool.label
+                }
+                GlowTool(
+                    tool = tool,
+                    active = activeTool == canonical,
+                    modifier = Modifier.weight(1f)
+                ) { onToolClick(tool) }
             }
         }
     }
