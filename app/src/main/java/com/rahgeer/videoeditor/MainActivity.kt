@@ -104,7 +104,7 @@ fun EditorScreen() {
                         ) {
                             Row(
                                 modifier = Modifier
-                                    .weight(1.65f)
+                                    .weight(2.2f)
                                     .fillMaxWidth()
                             ) {
                                 Column(
