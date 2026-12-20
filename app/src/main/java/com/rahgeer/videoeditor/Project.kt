@@ -347,11 +347,11 @@ internal fun EditorCtx.openProject(name: String) {
         }
         val (root, list, missing) = parsed
         exoPlayer.pause()
-        resolution = root.optString("resolution", resolution)
-        fps = root.optString("fps", fps)
-        quality = root.optString("quality", quality)
-        aspectIdx = root.optInt("aspectIdx", 0)
-        transitionIdx = root.optInt("transitionIdx", 0)
+        resolution = root.optString("resolution", resolution).takeIf { it in listOf("720p", "1080p", "4K") } ?: "1080p"
+        fps = root.optString("fps", fps).takeIf { it in listOf("24", "30", "60") } ?: "30"
+        quality = root.optString("quality", quality).takeIf { it in listOf("کم", "درمیانہ", "اعلیٰ") } ?: "اعلیٰ"
+        aspectIdx = root.optInt("aspectIdx", 0).coerceIn(aspectRatios.indices)
+        transitionIdx = root.optInt("transitionIdx", 0).coerceIn(transitionNames.indices)
         muteAll = root.optBoolean("muteAll", false)
         watermark = root.optBoolean("watermark", false)
         val music = root.optString("musicUri", "")
@@ -377,10 +377,10 @@ internal fun EditorCtx.openProject(name: String) {
             TickerSettings.enabled = t.optBoolean("enabled", true)
             TickerSettings.text = t.optString("text", "")
             TickerSettings.label = t.optString("label", "تازہ خبر")
-            TickerSettings.colorIdx = t.optInt("colorIdx", 0)
-            TickerSettings.speedIdx = t.optInt("speedIdx", 1)
+            TickerSettings.colorIdx = t.optInt("colorIdx", 0).coerceIn(0, 4)
+            TickerSettings.speedIdx = t.optInt("speedIdx", 1).coerceIn(0, 2)
             TickerSettings.urduStyle = t.optBoolean("urduStyle", true)
-            TickerSettings.fontIdx = t.optInt("fontIdx", 0)
+            TickerSettings.fontIdx = t.optInt("fontIdx", 0).coerceIn(0, fontDefs.size)
         }
         undoStack.clear()
         redoStack.clear()
