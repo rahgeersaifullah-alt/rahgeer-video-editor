@@ -229,7 +229,7 @@ internal val categories = listOf(
         Tool("🗣️", "وائس چینجر", true),
         Tool("🔕", "خاموش کریں", true),
         Tool("🎼", "آڈیو الگ کریں", true),
-        Tool("🔊", "ساؤنڈ ایفیکٹس"),
+        Tool("🔊", "ساؤنڈ ایفیکٹس", true),
         Tool("🎤", "وائس اوور", true)
     )),
     Category("🔤", "ٹیکسٹ", listOf(
