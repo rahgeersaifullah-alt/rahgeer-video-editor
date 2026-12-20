@@ -96,7 +96,7 @@ fun EditorScreen() {
                             .fillMaxWidth()
                             .background(Color(0xFF0B0E17))
                     ) {
-                        EditorSideRail(ed, Modifier.width(80.dp).fillMaxHeight())
+                        EditorSideRail(ed, Modifier.width(64.dp).fillMaxHeight())
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -108,7 +108,7 @@ fun EditorScreen() {
                             // down to a narrow strip on landscape screens.
                             Row(
                                 modifier = Modifier
-                                    .weight(1.65f)
+                                    .weight(1.85f)
                                     .fillMaxWidth()
                             ) {
                                 Column(
@@ -119,11 +119,11 @@ fun EditorScreen() {
                                     PreviewArea(ed)
                                     TransportBar(ed)
                                 }
-                                RadialToolMenu(ed, Modifier.width(240.dp).fillMaxHeight())
+                                RadialToolMenu(ed, Modifier.width(190.dp).fillMaxHeight())
                             }
                             Column(
                                 modifier = Modifier
-                                    .weight(0.95f)
+                                    .weight(0.85f)
                                     .fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
                                     .background(Color(0xFF0E0B26))
