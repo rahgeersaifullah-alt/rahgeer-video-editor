@@ -373,7 +373,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2450))
                             ) { Text("فائل درآمد", color = TextMain) }
                             if (voiceoverUri != null) {
-                                SmallAction("🗑️ ہٹائیں") { voiceoverUri = null }
+                                SmallAction("🗑️ ہٹائیں") { voiceoverUri = null; voiceoverOffsetMs = 0L }
                             }
                         }
                         if (isRecordingVoiceover) {
