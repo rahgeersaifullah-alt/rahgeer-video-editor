@@ -221,7 +221,7 @@ internal data class Clip(
     val outDur: Long get() = (trimmedMs / speed).toLong()
 }
 
-internal fun outputTimeAtTimelinePosition(clips: List<Clip>, positionMs: Long): Long {
+internal fun mapTimelinePositionToOutputTime(clips: List<Clip>, positionMs: Long): Long {
     val totalSourceDuration = clips.sumOf { it.trimmedMs.coerceAtLeast(0L) }
     var remaining = positionMs.coerceIn(0L, totalSourceDuration)
     var output = 0L
