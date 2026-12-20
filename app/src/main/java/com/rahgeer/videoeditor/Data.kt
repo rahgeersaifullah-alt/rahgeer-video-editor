@@ -188,7 +188,10 @@ internal data class Clip(
     val drawing: Bitmap? = null,
     val overlayUri: Uri? = null,
     val imagePos: Int = 3,
-    val subtitles: List<SubtitleCue> = emptyList()
+    val subtitles: List<SubtitleCue> = emptyList(),
+    val freezeFrameUri: Uri? = null,
+    val freezeFrameAtMs: Long = 0L,
+    val freezeFrameDurationMs: Long = 1000L
 ) {
     val trimmedMs: Long get() = ((endFrac - startFrac) * durationMs).toLong()
     val outDur: Long get() = (trimmedMs / speed).toLong()
@@ -219,7 +222,7 @@ internal val categories = listOf(
         Tool("📐", "سائز / ریشو", true),
         Tool("🎚️", "شفافیت / بلینڈ", true),
         Tool("⏪", "الٹا چلائیں"),
-        Tool("❄️", "فریز فریم"),
+        Tool("❄️", "فریز فریم", true, "پلے ہیڈ کی موجودہ جگہ کا فریم محفوظ کرکے منتخب مدت تک ویڈیو کو روکیں"),
         Tool("🪟", "اسپلٹ اسکرین"),
         Tool("🖼️", "پکچر اِن پکچر"),
         Tool("🔑", "کی فریم", true, "کلپ کے آغاز اور اختتام پر زوم اور افقی حرکت کے کی فریم مقرر کریں"),
