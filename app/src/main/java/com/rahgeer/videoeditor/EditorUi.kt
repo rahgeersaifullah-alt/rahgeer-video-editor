@@ -166,15 +166,20 @@ internal fun ColumnScope.TopBar(ed: EditorCtx) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                NeonChip("☰") {
+                    ProjectState.projects = listProjects()
+                    ProjectState.showOpen = true
+                }
                 Box(
-                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp))
+                    modifier = Modifier.size(42.dp).clip(RoundedCornerShape(11.dp))
                         .background(NeonBrush).border(1.dp, Color(0xFFB99BFF), RoundedCornerShape(11.dp)),
                     contentAlignment = Alignment.Center
-                ) { Text("▶", color = TextMain, fontSize = 21.sp, fontWeight = FontWeight.Black) }
+                ) { Text("▶", color = TextMain, fontSize = 23.sp, fontWeight = FontWeight.Black) }
                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Text("RAHGEER", color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("VIDEO EDITOR", color = Color(0xFFB99BFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Rahgeer", color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("VIDEO EDITOR", color = Color(0xFFB99BFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
+                NeonChip("👑 Pro") { toast("Rahgeer Pro") }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NeonChip("⚙") {
