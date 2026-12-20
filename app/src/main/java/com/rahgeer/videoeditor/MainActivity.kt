@@ -102,9 +102,13 @@ fun EditorScreen() {
                                 .weight(1f)
                                 .fillMaxHeight()
                         ) {
+                            // Keep the preview as the primary workspace. The timeline
+                            // and editing panels live in a separate scrollable lower area,
+                            // so their content can never squeeze the actual video preview
+                            // down to a narrow strip on landscape screens.
                             Row(
                                 modifier = Modifier
-                                    .weight(2.2f)
+                                    .weight(2.25f)
                                     .fillMaxWidth()
                             ) {
                                 Column(
@@ -117,9 +121,17 @@ fun EditorScreen() {
                                 }
                                 RadialToolMenu(ed, Modifier.width(172.dp).fillMaxHeight())
                             }
-                            TimelineArea(ed)
-                            ToolPanel(ed)
-                            TickerPanel(ed)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .background(Color(0xFF0E0B26))
+                            ) {
+                                TimelineArea(ed)
+                                ToolPanel(ed)
+                                TickerPanel(ed)
+                            }
                         }
                     }
                     ToolBar(ed)
