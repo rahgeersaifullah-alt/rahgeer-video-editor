@@ -432,6 +432,8 @@ internal fun ProjectHost(ed: EditorCtx) {
                 ed.watermark,
                 ed.musicUri,
                 ed.musicVolume,
+                ed.voiceoverUri,
+                ed.voiceoverVolume,
                 TickerSettings.enabled,
                 TickerSettings.text,
                 TickerSettings.label,
