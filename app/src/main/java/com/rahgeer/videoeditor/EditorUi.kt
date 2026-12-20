@@ -1,17 +1,23 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, UnstableApi::class)
+
 package com.rahgeer.videoeditor
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -20,34 +26,164 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 
+private val NeonBrush = Brush.horizontalGradient(listOf(Color(0xFF8E44FF), Color(0xFF3D5AFE)))
+private val GlowBorder = Brush.horizontalGradient(listOf(Color(0xFFB388FF), Color(0xFF40C4FF)))
+private val SoftBg = Brush.verticalGradient(listOf(Color(0xFF16114A), Color(0xFF0B0920)))
+private val CardBrush = Brush.verticalGradient(listOf(Color(0xFF1E1850), Color(0xFF151036)))
+private val ClearBrush = Brush.horizontalGradient(listOf(Color(0x00000000), Color(0x00000000)))
+
+private fun EditorCtx.togglePlay() {
+    if (clips.isEmpty()) return
+    if (isPlaying) {
+        exoPlayer.pause()
+    } else {
+        if (exoPlayer.playbackState == Player.STATE_ENDED) {
+            seekGlobal(0L)
+            syncScroll()
+        }
+        exoPlayer.play()
+    }
+}
+
+private fun EditorCtx.autoEnhance() {
+    val c = clips.getOrNull(selected)
+    if (c == null) {
+        toast("پہلے ویڈیو چنیں")
+        return
+    }
+    updateClip(
+        c.copy(
+            brightness = (c.brightness + 0.04f).coerceAtMost(0.5f),
+            contrast = (c.contrast + 0.12f).coerceAtMost(0.5f),
+            saturation = (c.saturation + 18f).coerceAtMost(100f)
+        )
+    )
+    toast("آٹو اینہانس لگ گیا (روشنی، کنٹراسٹ، رنگ)")
+}
+
+@Composable
+private fun NeonChip(
+    text: String,
+    modifier: Modifier = Modifier,
+    filled: Boolean = false,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
+            .background(if (filled) NeonBrush else CardBrush)
+            .border(1.dp, GlowBorder, RoundedCornerShape(22.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, color = TextMain, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun TrackBar(width: Dp, c1: Color, c2: Color, label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(20.dp)
+            .padding(horizontal = 1.dp)
+            .clip(RoundedCornerShape(5.dp))
+            .background(Brush.horizontalGradient(listOf(c1, c2)))
+            .clickable { onClick() }
+            .padding(horizontal = 5.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(label, color = TextMain, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Clip)
+    }
+}
+
+@Composable
+private fun QuickChip(icon: String, label: String, ready: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.horizontalGradient(
+                    if (ready) listOf(Color(0xFF3D2A9A), Color(0xFF5B3FD6))
+                    else listOf(Color(0xFF3A3322), Color(0xFF2A2518))
+                )
+            )
+            .border(1.dp, if (ready) Color(0xFFB388FF) else Color(0x55FFC107), RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(icon, fontSize = 16.sp, color = TextMain)
+        Column {
+            Text(label, fontSize = 12.sp, color = TextMain, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (!ready) {
+                Text("Not Configured", fontSize = 8.sp, color = Gold, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlowTool(tool: Tool, active: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(60.dp)
+            .height(64.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (active) Brush.verticalGradient(listOf(Color(0xFF7C4DFF), Color(0xFF4527A0)))
+                else ClearBrush
+            )
+            .border(1.dp, if (active) GlowBorder else ClearBrush, RoundedCornerShape(12.dp))
+            .clickable { onClick() }
+            .padding(2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(tool.icon, fontSize = 20.sp, color = if (tool.ready) TextMain else Color(0x66FFFFFF))
+        Text(
+            tool.label,
+            fontSize = 9.sp,
+            lineHeight = 11.sp,
+            color = if (tool.ready) TextMain else TextDim,
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
+        if (tool.ready) {
+            Text("⭐", fontSize = 8.sp, color = Gold)
+        }
+    }
+}
+
 @Composable
 internal fun ColumnScope.TopBar(ed: EditorCtx) {
     with(ed) {
-        // اوپر کی پٹی
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .background(SoftBg)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "راہگیر ویڈیو ایڈیٹر",
-                color = TextMain,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "📤 ایکسپورٹ",
-                color = Color.Black,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Gold)
-                    .clickable { if (exportState == 0) startExport() }
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
-            )
+            Column {
+                Text("راہگیر", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Video Editor", color = Color(0xFFB388FF), fontSize = 11.sp)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                NeonChip("⚙️ سیٹنگ") {
+                    TickerSettings.shown = false
+                    activeTool = "ایکسپورٹ سیٹنگ"
+                }
+                NeonChip("📤 ایکسپورٹ", filled = true) {
+                    if (exportState == 0) startExport()
+                }
+            }
         }
     }
 }
@@ -55,12 +191,14 @@ internal fun ColumnScope.TopBar(ed: EditorCtx) {
 @Composable
 internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
     with(ed) {
-        // بڑی ویڈیو اسکرین
         Box(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 140.dp)
                 .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .border(1.5.dp, GlowBorder, RoundedCornerShape(18.dp))
                 .background(Color.Black),
             contentAlignment = Alignment.Center
         ) {
@@ -68,11 +206,8 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("🎬", fontSize = 44.sp, color = TextMain)
                     Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = { pickVideos() },
-                        colors = ButtonDefaults.buttonColors(containerColor = Accent)
-                    ) {
-                        Text(if (loading) "لوڈ ہو رہی ہیں…" else "ویڈیوز چنیں", color = TextMain)
+                    NeonChip(if (loading) "لوڈ ہو رہی ہیں…" else "ویڈیوز چنیں", filled = true) {
+                        pickVideos()
                     }
                 }
             } else {
@@ -85,6 +220,36 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                     },
                     modifier = Modifier.fillMaxSize()
                 )
+                val badge = when (resolution) {
+                    "4K" -> "4K ULTRA HD"
+                    "1080p" -> "1080p HD"
+                    else -> "720p HD"
+                }
+                Text(
+                    badge,
+                    color = Color.Black,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .background(Gold, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+                if (!isPlaying) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(NeonBrush)
+                            .border(2.dp, GlowBorder, CircleShape)
+                            .clickable { togglePlay() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("▶", fontSize = 28.sp, color = TextMain)
+                    }
+                }
             }
         }
     }
@@ -93,34 +258,37 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
 @Composable
 internal fun ColumnScope.TransportBar(ed: EditorCtx) {
     with(ed) {
-        // چلانے کی پٹی
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 2.dp),
+                .padding(horizontal = 10.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
+            Column(horizontalAlignment = Alignment.Start) {
+                Row {
+                    Text(
+                        "↩️",
+                        fontSize = 20.sp,
+                        color = if (undoStack.isNotEmpty()) TextMain else Color(0x55FFFFFF),
+                        modifier = Modifier.clickable { undo() }.padding(6.dp)
+                    )
+                    Text(
+                        "↪️",
+                        fontSize = 20.sp,
+                        color = if (redoStack.isNotEmpty()) TextMain else Color(0x55FFFFFF),
+                        modifier = Modifier.clickable { redo() }.padding(6.dp)
+                    )
+                }
                 Text(
-                    "↩️",
-                    fontSize = 20.sp,
-                    color = if (undoStack.isNotEmpty()) TextMain else Color(0x55FFFFFF),
-                    modifier = Modifier.clickable { undo() }.padding(8.dp)
-                )
-                Text(
-                    "↪️",
-                    fontSize = 20.sp,
-                    color = if (redoStack.isNotEmpty()) TextMain else Color(0x55FFFFFF),
-                    modifier = Modifier.clickable { redo() }.padding(8.dp)
+                    "${formatTime(playheadMs)} / ${formatTime(totalTrimmed())}",
+                    color = TextDim,
+                    fontSize = 11.sp
                 )
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     "⏮",
@@ -135,26 +303,17 @@ internal fun ColumnScope.TransportBar(ed: EditorCtx) {
                         }
                         .padding(6.dp)
                 )
-                Text(
-                    if (isPlaying) "⏸️" else "▶️",
-                    fontSize = 30.sp,
-                    color = TextMain,
+                Box(
                     modifier = Modifier
-                        .clickable {
-                            if (clips.isNotEmpty()) {
-                                if (isPlaying) {
-                                    exoPlayer.pause()
-                                } else {
-                                    if (exoPlayer.playbackState == Player.STATE_ENDED) {
-                                        seekGlobal(0L)
-                                        syncScroll()
-                                    }
-                                    exoPlayer.play()
-                                }
-                            }
-                        }
-                        .padding(6.dp)
-                )
+                        .size(50.dp)
+                        .clip(CircleShape)
+                        .background(NeonBrush)
+                        .border(1.5.dp, GlowBorder, CircleShape)
+                        .clickable { togglePlay() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (isPlaying) "⏸" else "▶", fontSize = 22.sp, color = TextMain)
+                }
                 Text(
                     "⏭",
                     fontSize = 24.sp,
@@ -169,11 +328,26 @@ internal fun ColumnScope.TransportBar(ed: EditorCtx) {
                         .padding(6.dp)
                 )
             }
-            Text(
-                "${formatTime(playheadMs)} / ${formatTime(totalTrimmed())}",
-                color = TextDim,
-                fontSize = 12.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    if (muteAll) "🔇" else "🔊",
+                    fontSize = 22.sp,
+                    color = TextMain,
+                    modifier = Modifier
+                        .clickable {
+                            muteAll = !muteAll
+                            toast(if (muteAll) "ویڈیوز کی آواز بند" else "ویڈیوز کی آواز بحال")
+                        }
+                        .padding(6.dp)
+                )
+                NeonChip(aspectNames[aspectIdx]) {
+                    aspectIdx = (aspectIdx + 1) % aspectNames.size
+                    toast("ایکسپورٹ کا سائز: ${aspectNames[aspectIdx]}")
+                }
+            }
         }
     }
 }
@@ -181,51 +355,107 @@ internal fun ColumnScope.TransportBar(ed: EditorCtx) {
 @Composable
 internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
     with(ed) {
-        // ٹائم لائن
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            val hasText = clips.any { it.text.isNotBlank() }
+            val hasSticker = clips.any { it.sticker.isNotEmpty() || it.shape.isNotEmpty() }
+            val hasMusic = musicUri != null
+            val extra = (if (hasText) 1 else 0) + (if (hasSticker) 1 else 0) + (if (hasMusic) 1 else 0)
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(84.dp)
-                    .background(Color(0xFF111026))
+                    .height((84 + extra * 24).dp)
+                    .background(Color(0xFF0E0B26))
             ) {
                 val halfW = maxWidth / 2
-                Row(
+                Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxHeight()
                         .horizontalScroll(scrollState)
                         .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Spacer(Modifier.width(halfW))
-                    clips.forEachIndexed { index, item ->
-                        ClipBlock(
-                            item = item,
-                            selected = index == selected,
-                            widthDp = (item.trimmedMs / 1000f * dpPerSec).dp,
-                            index = index,
-                            onClick = {
-                                seekGlobal(startOf(index))
-                                syncScroll()
-                            },
-                            onTrimStart = { trimEdge(index, it, true) },
-                            onTrimEnd = { trimEdge(index, it, false) },
-                            onTrimDone = { rebuild(playheadMs) }
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(halfW))
+                        clips.forEachIndexed { index, item ->
+                            ClipBlock(
+                                item = item,
+                                selected = index == selected,
+                                widthDp = (item.trimmedMs / 1000f * dpPerSec).dp,
+                                index = index,
+                                onClick = {
+                                    seekGlobal(startOf(index))
+                                    syncScroll()
+                                },
+                                onTrimStart = { trimEdge(index, it, true) },
+                                onTrimEnd = { trimEdge(index, it, false) },
+                                onTrimDone = { rebuild(playheadMs) }
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .width(52.dp)
+                                .height(64.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(CardBrush)
+                                .border(1.dp, GlowBorder, RoundedCornerShape(8.dp))
+                                .clickable { pickVideos() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("➕", fontSize = 20.sp, color = TextMain)
+                        }
+                        Spacer(Modifier.width(halfW))
                     }
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 6.dp)
-                            .width(52.dp)
-                            .height(64.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Panel)
-                            .clickable { pickVideos() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("➕", fontSize = 20.sp, color = TextMain)
+
+                    if (hasText) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(halfW))
+                            clips.forEachIndexed { index, item ->
+                                val w = (item.trimmedMs / 1000f * dpPerSec).dp
+                                if (item.text.isNotBlank()) {
+                                    TrackBar(w, Color(0xFF7C4DFF), Color(0xFF5B3FD6), "T  ${item.text}") {
+                                        seekGlobal(startOf(index))
+                                        syncScroll()
+                                        activeTool = "ٹیکسٹ شامل کریں"
+                                    }
+                                } else {
+                                    Spacer(Modifier.width(w).height(20.dp))
+                                }
+                            }
+                        }
                     }
-                    Spacer(Modifier.width(halfW))
+
+                    if (hasSticker) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(halfW))
+                            clips.forEachIndexed { index, item ->
+                                val w = (item.trimmedMs / 1000f * dpPerSec).dp
+                                if (item.sticker.isNotEmpty() || item.shape.isNotEmpty()) {
+                                    TrackBar(w, Color(0xFFE040FB), Color(0xFF7C4DFF), item.sticker + " " + item.shape) {
+                                        seekGlobal(startOf(index))
+                                        syncScroll()
+                                        activeTool = "اسٹیکرز"
+                                    }
+                                } else {
+                                    Spacer(Modifier.width(w).height(20.dp))
+                                }
+                            }
+                        }
+                    }
+
+                    if (hasMusic) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(halfW))
+                            TrackBar(
+                                (totalTrimmed() / 1000f * dpPerSec).dp,
+                                Color(0xFF00BFA5),
+                                Color(0xFF00897B),
+                                "♫  موسیقی"
+                            ) {
+                                activeTool = "موسیقی"
+                            }
+                        }
+                    }
                 }
                 Box(
                     modifier = Modifier
@@ -242,12 +472,11 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
 @Composable
 internal fun ColumnScope.CutBar(ed: EditorCtx) {
     with(ed) {
-        // کٹنگ کی فوری پٹی
         if (clips.isNotEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF111026))
+                    .background(Color(0xFF0E0B26))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -268,7 +497,7 @@ internal fun ColumnScope.CutBar(ed: EditorCtx) {
                         color = TextMain,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF2A2450))
+                            .background(CardBrush)
                             .clickable { zoom(0.7f) }
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
@@ -278,7 +507,7 @@ internal fun ColumnScope.CutBar(ed: EditorCtx) {
                         color = TextMain,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF2A2450))
+                            .background(CardBrush)
                             .clickable { zoom(1.4f) }
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
@@ -297,11 +526,29 @@ internal fun ColumnScope.CutBar(ed: EditorCtx) {
 @Composable
 internal fun ColumnScope.ToolBar(ed: EditorCtx) {
     with(ed) {
-        // نیچے کی ٹول بار: ایک ہی قطار، انگلی سے دائیں بائیں سرکائیں
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF14112B))
+                .background(Color(0xFF0E0B26))
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            QuickChip("✨", "Auto Enhance", true) { autoEnhance() }
+            QuickChip("🖼️", "Background Remover", false) {
+                toast("Not Configured: اس کے لیے AI سروس جوڑنی ہو گی")
+            }
+            QuickChip("🎙️", "Speech to Text", false) {
+                toast("Not Configured: اس کے لیے AI سروس جوڑنی ہو گی")
+            }
+            QuickChip("🪄", "AI Magic Edit", false) {
+                toast("Not Configured: اس کے لیے AI سروس جوڑنی ہو گی")
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color(0xFF17123F), Color(0xFF0D0A26))))
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -311,8 +558,8 @@ internal fun ColumnScope.ToolBar(ed: EditorCtx) {
                 Column(
                     modifier = Modifier
                         .width(46.dp)
-                        .height(66.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .height(64.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF241F4A)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -321,10 +568,9 @@ internal fun ColumnScope.ToolBar(ed: EditorCtx) {
                     Text(cat.label, fontSize = 9.sp, color = Gold, maxLines = 1)
                 }
                 cat.tools.forEach { tool ->
-                    SmallTool(tool, isActive(tool)) { onToolClick(tool) }
+                    GlowTool(tool, isActive(tool)) { onToolClick(tool) }
                 }
             }
         }
     }
 }
-
