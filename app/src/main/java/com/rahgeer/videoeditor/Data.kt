@@ -22,7 +22,7 @@ internal val TextDim = Color(0xFFB8B3D6)
 
 internal fun timelinePositionToOutputTime(positionMs: Long, segments: List<Pair<Long, Float>>): Long {
     val safeSegments = segments.map { (duration, speed) ->
-        duration.coerceAtLeast(0L) to speed.takeIf { it.isFinite() && it > 0f }?.toDouble() ?: 1.0
+        duration.coerceAtLeast(0L) to (speed.takeIf { it.isFinite() && it > 0f }?.toDouble() ?: 1.0)
     }
     val totalSource = safeSegments.sumOf { it.first }
     val totalOutput = safeSegments.sumOf { (duration, speed) -> (duration / speed).toLong() }
