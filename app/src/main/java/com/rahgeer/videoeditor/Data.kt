@@ -158,6 +158,7 @@ internal data class Clip(
     val brightness: Float = 0f,
     val contrast: Float = 0f,
     val saturation: Float = 0f,
+    val blurSigma: Float = 0f,
     val pitchIdx: Int = 1,
     val volume: Float = 1f,
     val eqIdx: Int = 0,
@@ -251,7 +252,7 @@ internal val categories = listOf(
         Tool("💨", "موشن ایفیکٹ", true),
         Tool("🎞️", "فلم گرین", true),
         Tool("🖼️", "فریمز اور بارڈر", true),
-        Tool("🌫️", "بلر"),
+        Tool("🌫️", "بلر", true),
         Tool("🏞️", "بیک گراؤنڈ تبدیلی"),
         Tool("🟩", "گرین اسکرین")
     )),
