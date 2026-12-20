@@ -80,9 +80,9 @@ fun EditorScreen() {
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Bg)) {
         val wideEditor = maxWidth >= 700.dp
         if (wideEditor) {
-            // Reference-matched landscape editor: one compact header, large
-            // preview on the left, radial action wheel on the right, and the
-            // full-width multi-track timeline above the bottom editing strip.
+            // Match the supplied KineMaster-style reference: left tool rail,
+            // preview in the center, circular tool wheel at right, timeline
+            // below the work area, and the editing strip along the bottom.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column(
                     modifier = Modifier
@@ -96,19 +96,32 @@ fun EditorScreen() {
                             .fillMaxWidth()
                             .background(Color(0xFF0B0E17))
                     ) {
+                        EditorSideRail(ed, Modifier.width(76.dp).fillMaxHeight())
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                         ) {
-                            PreviewArea(ed)
-                            TransportBar(ed)
+                            Row(
+                                modifier = Modifier
+                                    .weight(1.12f)
+                                    .fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                ) {
+                                    PreviewArea(ed)
+                                    TransportBar(ed)
+                                }
+                                RadialToolMenu(ed, Modifier.width(202.dp).fillMaxHeight())
+                            }
+                            TimelineArea(ed)
+                            ToolPanel(ed)
+                            TickerPanel(ed)
                         }
-                        RadialToolMenu(ed, Modifier.width(250.dp).fillMaxHeight())
                     }
-                    TimelineArea(ed)
-                    ToolPanel(ed)
-                    TickerPanel(ed)
                     ToolBar(ed)
                 }
             }
