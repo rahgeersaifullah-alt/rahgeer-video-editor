@@ -45,3 +45,8 @@ A feature is considered complete only when its implementation, UI connection, ed
 - `EditorCtx` and export actions retain their existing public-in-module call sites.
 - Existing `TimelineExportMappingTest.kt` remains the regression suite for speed-aware position mapping.
 - UI scroll, zoom state, and player seeking remain in `EditorCtx` because they depend on live Compose/player state.
+
+## Phase 4 — Audio processing
+- `AudioEditor.kt` owns `AudioFxProcessor`, the PCM audio processing unit used for clip gain, EQ, noise gate, and fade envelopes.
+- Export orchestration and audio-track selection remain in `Actions.kt` / `EditorCtx` for now; this phase changes no call signatures.
+- The processor is moved verbatim to minimize behavioral risk; validation is performed by the existing app unit-test and assemble workflow.
