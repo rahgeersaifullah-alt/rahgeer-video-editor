@@ -131,13 +131,26 @@ fun EditorScreen() {
                             // matching the supplied reference. Tool settings are opened
                             // from the left rail / radial menu rather than being stacked
                             // underneath the timeline and stealing its visible height.
-                            Column(
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
                                     .background(Color(0xFF0E0B26))
                             ) {
+                                // Keep the timeline visible at all times. Tool controls
+                                // open as a compact overlay so Cut/Speed/Crop/Adjust etc.
+                                // remain usable without pushing the timeline off-screen.
                                 TimelineArea(ed)
+                                if (activeTool.isNotEmpty()) {
+                                    Column(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .fillMaxWidth()
+                                            .background(Color(0xEE171B27))
+                                    ) {
+                                        ToolPanel(ed)
+                                    }
+                                }
                             }
                         }
                     }
