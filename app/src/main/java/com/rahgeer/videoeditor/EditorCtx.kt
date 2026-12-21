@@ -20,12 +20,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.transformer.Transformer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var density: Float = 1f
 
     val clips = mutableStateListOf<Clip>()
+    private val reversePreviewRequests = mutableSetOf<String>()
     var selected by mutableIntStateOf(-1)
     var loading by mutableStateOf(false)
     var isPlaying by mutableStateOf(false)
@@ -236,6 +239,7 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
             selected = i
             applyPreview(clips[i])
             exoPlayer.setPlaybackSpeed(clips[i].speed)
+            prepareReversePreview(i)
         }
     }
 
@@ -255,7 +259,46 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
         applyPreview(clips[i])
         exoPlayer.setPlaybackSpeed(clips[i].speed)
         playheadMs = g
+        prepareReversePreview(i)
         syncScroll()
+    }
+
+    fun setReverseSelected(enabled: Boolean) {
+        val index = selected
+        val current = clips.getOrNull(index)
+        if (current == null) {
+            toast("پہلے ویڈیو چنیں")
+            return
+        }
+        if (enabled && current.trimmedMs > MAX_REVERSE_CLIP_MS) {
+            toast("ریورس کے لیے پہلے کلپ کو 30 سیکنڈ یا اس سے کم کاٹیں")
+            return
+        }
+        clips[index] = current.copy(reverse = enabled, reversePreviewUri = null)
+        rebuild(playheadMs)
+        toast(if (enabled) "ریورس پریویو تیار ہو رہا ہے" else "ریورس بند کر دیا گیا")
+    }
+
+    fun prepareReversePreview(index: Int) {
+        val source = clips.getOrNull(index) ?: return
+        if (!source.reverse || source.reversePreviewUri != null || exportState != 0) return
+        if (source.trimmedMs > MAX_REVERSE_CLIP_MS) return
+        val requestKey = "${source.uri}|${source.startFrac}|${source.endFrac}"
+        if (!reversePreviewRequests.add(requestKey)) return
+        scope.launch {
+            val reversed = withContext(Dispatchers.IO) {
+                reverseClipForExport(context, source)
+            }
+            reversePreviewRequests.remove(requestKey)
+            val current = clips.getOrNull(index)
+            if (current == null || current.uri != source.uri || !current.reverse) return@launch
+            if (reversed == null) {
+                toast("ریورس پریویو تیار نہیں ہو سکا؛ اصل ویڈیو اور اسٹوریج چیک کریں")
+                return@launch
+            }
+            clips[index] = current.copy(reversePreviewUri = reversed.reversePreviewUri ?: reversed.uri)
+            if (selected == index) rebuild(playheadMs)
+        }
     }
 
     fun updateClip(c: Clip) {
