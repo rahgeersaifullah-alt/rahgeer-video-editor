@@ -18,7 +18,7 @@ This file is the incremental refactoring plan. Existing working code is preserve
 | Subtitle parsing, cue model, cue timing and import | `Subtitles.kt` | Phase 1: cue-shift helper extracted from ToolPanel.kt |
 | Video cutting and splitting | `VideoCut.kt` | Phase 2: split/trim calculations extracted |
 | Timeline mapping and playback timing | `TimelineMapping.kt` | Planned |
-| Transitions | `Transitions.kt` | Planned |
+| Transitions | `Transitions.kt` | Phase 5: transition envelope logic extracted and unit-tested |
 | Audio tracks, voice-over and sound effects | `AudioEditor.kt` | Planned |
 | Video filters and color adjustments | `VideoFilters.kt` | Planned |
 | Text, captions, stickers and overlays | `TextOverlay.kt` | Planned |
@@ -50,3 +50,8 @@ A feature is considered complete only when its implementation, UI connection, ed
 - `AudioEditor.kt` owns `AudioFxProcessor`, the PCM audio processing unit used for clip gain, EQ, noise gate, and fade envelopes.
 - Export orchestration and audio-track selection remain in `Actions.kt` / `EditorCtx` for now; this phase changes no call signatures.
 - The processor is moved verbatim to minimize behavioral risk; validation is performed by the existing app unit-test and assemble workflow.
+
+## Phase 5 — Transitions
+- `Transitions.kt` resolves transition selection, fade durations, white/black fade mode, and opacity into a small immutable envelope.
+- Export effect construction consumes that envelope without changing the existing editor controls.
+- `TransitionEnvelopeTest.kt` covers black/white transitions, fast fades, fade precedence, and invalid opacity/durations.
