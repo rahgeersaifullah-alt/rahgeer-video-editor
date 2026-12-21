@@ -30,6 +30,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
     var editingCueIndex by remember { mutableStateOf(-1) }
     var editingCueText by remember { mutableStateOf("") }
     var gifBusy by remember { mutableStateOf(false) }
+    var stabilizerBusy by remember { mutableStateOf(false) }
     LaunchedEffect(selected) {
         editingCueIndex = -1
         editingCueText = ""
@@ -799,6 +800,37 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 voiceoverFadeOutMs = 0
                             }
                             Text("وائس اوور ٹائم لائن میں منتخب مقام سے شروع ہوگا؛ پراجیکٹ محفوظ کرنے پر اس کی پوزیشن بھی محفوظ رہے گی۔", color = TextDim, fontSize = 11.sp)
+                        }
+                    }
+
+                    "اسٹیبلائزر" -> if (cur != null) {
+                        Text(
+                            "یہ ٹول منتخب کلپ کی ہلچل کم کرنے کے لیے موشن اینالیسس کے ساتھ ویڈیو کو دوبارہ پروسیس کرے گا۔ اصل کلپ کی جگہ نئی مستحکم کاپی استعمال ہوگی؛ اصل فائل حذف نہیں ہوگی۔",
+                            color = TextDim,
+                            fontSize = 11.sp
+                        )
+                        Button(
+                            onClick = {
+                                if (!stabilizerBusy) {
+                                    stabilizerBusy = true
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) {
+                                            stabilizeClip(context, cur)
+                                        }
+                                        stabilizerBusy = false
+                                        if (result != null) {
+                                            updateClip(result)
+                                            toast("ویڈیو اسٹیبلائز ہو گئی؛ نئی کلپ محفوظ ہے")
+                                        } else {
+                                            toast("اسٹیبلائزیشن ناکام؛ ویڈیو فارمیٹ یا اسٹوریج چیک کریں")
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !stabilizerBusy,
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                        ) {
+                            Text(if (stabilizerBusy) "ویڈیو مستحکم ہو رہی ہے..." else "📹 اسٹیبلائز کریں", color = TextMain)
                         }
                     }
 
