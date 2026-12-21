@@ -19,7 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 @Composable
@@ -27,6 +29,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
     with(ed) {
     var editingCueIndex by remember { mutableStateOf(-1) }
     var editingCueText by remember { mutableStateOf("") }
+    var gifBusy by remember { mutableStateOf(false) }
     LaunchedEffect(selected) {
         editingCueIndex = -1
         editingCueText = ""
@@ -796,6 +799,36 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 voiceoverFadeOutMs = 0
                             }
                             Text("وائس اوور ٹائم لائن میں منتخب مقام سے شروع ہوگا؛ پراجیکٹ محفوظ کرنے پر اس کی پوزیشن بھی محفوظ رہے گی۔", color = TextDim, fontSize = 11.sp)
+                        }
+                    }
+
+                    "GIF" -> if (cur != null) {
+                        Text(
+                            "منتخب ویڈیو کلپ کا لوپنگ GIF بنائیں۔ فائل Pictures/RAHGEER میں محفوظ ہوگی۔ بہتر رفتار اور کم فائل سائز کے لیے 480px اور 12 فریم فی سیکنڈ استعمال ہوں گے۔",
+                            color = TextDim,
+                            fontSize = 11.sp
+                        )
+                        Button(
+                            onClick = {
+                                if (!gifBusy) {
+                                    gifBusy = true
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) {
+                                            exportClipAsGif(context, cur)
+                                        }
+                                        gifBusy = false
+                                        if (result != null) {
+                                            toast("GIF تیار ہو گئی اور Pictures/RAHGEER میں محفوظ ہے")
+                                        } else {
+                                            toast("GIF نہیں بن سکی؛ ویڈیو فائل، اسٹوریج اور خالی جگہ چیک کریں")
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !gifBusy,
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                        ) {
+                            Text(if (gifBusy) "GIF بن رہی ہے..." else "🎬 GIF بنائیں", color = TextMain)
                         }
                     }
 
