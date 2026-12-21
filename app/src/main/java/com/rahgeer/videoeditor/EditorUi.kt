@@ -11,8 +11,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -24,7 +27,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val NeonBrush = Brush.horizontalGradient(listOf(Color(0xFF8E44FF), Color(0xFF3D5AFE)))
 private val GlowBorder = Brush.horizontalGradient(listOf(Color(0xFFB388FF), Color(0xFF40C4FF)))
@@ -126,34 +132,35 @@ private fun QuickChip(icon: String, label: String, ready: Boolean, onClick: () -
 }
 
 @Composable
-private fun GlowTool(tool: Tool, active: Boolean, onClick: () -> Unit) {
+private fun GlowTool(
+    tool: Tool,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Column(
-        modifier = Modifier
-            .width(60.dp)
-            .height(64.dp)
-            .clip(RoundedCornerShape(12.dp))
+        modifier = modifier
+            .height(72.dp)
+            .clip(RoundedCornerShape(13.dp))
             .background(
-                if (active) Brush.verticalGradient(listOf(Color(0xFF7C4DFF), Color(0xFF4527A0)))
-                else ClearBrush
+                if (active) Brush.verticalGradient(listOf(Color(0xFF783BFF), Color(0xFF4520A8)))
+                else Brush.verticalGradient(listOf(Color(0xFF252A3A), Color(0xFF171C29)))
             )
-            .border(1.dp, if (active) GlowBorder else ClearBrush, RoundedCornerShape(12.dp))
+            .border(1.dp, if (active) Color(0xFFB99BFF) else Color(0x223D5AFE), RoundedCornerShape(13.dp))
             .clickable(enabled = tool.ready) { onClick() }
-            .padding(2.dp),
+            .padding(3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(tool.icon, fontSize = 20.sp, color = if (tool.ready) TextMain else Color(0x66FFFFFF))
+        Text(tool.icon, fontSize = 21.sp, color = if (tool.ready) TextMain else Color(0x66FFFFFF))
         Text(
             tool.label,
-            fontSize = 9.sp,
-            lineHeight = 11.sp,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
             color = if (tool.ready) TextMain else TextDim,
             textAlign = TextAlign.Center,
             maxLines = 2
         )
-        if (tool.ready) {
-            Text("⭐", fontSize = 8.sp, color = Gold)
-        }
     }
 }
 
@@ -163,31 +170,43 @@ internal fun ColumnScope.TopBar(ed: EditorCtx) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(SoftBg)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .background(Color(0xFF111723))
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text("راہگیر", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Video Editor", color = Color(0xFFB388FF), fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                NeonChip("☰") {
+                    ProjectState.projects = listProjects()
+                    ProjectState.showOpen = true
+                }
+                Box(
+                    modifier = Modifier.size(42.dp).clip(RoundedCornerShape(11.dp))
+                        .background(NeonBrush).border(1.dp, Color(0xFFB99BFF), RoundedCornerShape(11.dp)),
+                    contentAlignment = Alignment.Center
+                ) { Text("▶", color = TextMain, fontSize = 23.sp, fontWeight = FontWeight.Black) }
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text("Rahgeer", color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("VIDEO EDITOR", color = Color(0xFFB99BFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                NeonChip("👑 Pro") { toast("Rahgeer Pro") }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NeonChip("⚙️ سیٹنگ") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NeonChip("⚙") {
                     TickerSettings.shown = false
                     activeTool = "ایکسپورٹ سیٹنگ"
                 }
-                NeonChip("📤 ایکسپورٹ", filled = true) {
+                NeonChip("محفوظ") {
+                    if (saveProject(ProjectState.name)) toast("پراجیکٹ محفوظ ہو گیا")
+                    else toast("پراجیکٹ محفوظ نہیں ہو سکا")
+                }
+                NeonChip("⬆ ایکسپورٹ", filled = true) {
                     if (exportState == 0) startExport()
                 }
             }
         }
     }
 }
-
 @Composable
 internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
     with(ed) {
@@ -199,79 +218,229 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                 .padding(horizontal = 10.dp, vertical = 4.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .border(1.5.dp, GlowBorder, RoundedCornerShape(18.dp))
-                .background(Color.Black),
+                .background(Color.Black)
+                .clickable(enabled = clips.isEmpty() && !loading) { pickVideos() },
             contentAlignment = Alignment.Center
         ) {
             if (clips.isEmpty()) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🎬", fontSize = 44.sp, color = TextMain)
+                    Text("🎬", fontSize = 52.sp, color = TextMain)
+                    Spacer(Modifier.height(10.dp))
+                    Text("اپنا ویڈیو پروجیکٹ شروع کریں", color = TextDim, fontSize = 12.sp)
                     Spacer(Modifier.height(8.dp))
-                    NeonChip(if (loading) "لوڈ ہو رہی ہیں…" else "ویڈیوز چنیں", filled = true) {
+                    NeonChip(if (loading) "ویڈیوز لوڈ ہو رہی ہیں…" else "＋ میڈیا شامل کریں", filled = true) {
                         pickVideos()
                     }
                 }
             } else {
-                AndroidView(
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            useController = false
-                            player = exoPlayer
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-                val (previewClipIndex, previewLocalMs) = locate(playheadMs.coerceAtMost(totalTrimmed()))
-                val previewClip = clips.getOrNull(previewClipIndex)
-                val previewSubtitle = previewClip?.let { clip ->
-                    val clipTimeMs = (previewLocalMs / clip.speed.coerceAtLeast(0.01f)).toLong()
-                    clip.subtitles.firstOrNull { cue ->
-                        clipTimeMs >= cue.startMs && clipTimeMs < cue.endMs
-                    }?.text
-                }
-                if (!previewSubtitle.isNullOrBlank()) {
-                    Text(
-                        previewSubtitle,
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = 18.dp, vertical = 22.dp)
-                            .background(Color(0xCC000000), RoundedCornerShape(10.dp))
-                            .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
-                }
-                val badge = when (resolution) {
-                    "4K" -> "4K ULTRA HD"
-                    "1080p" -> "1080p HD"
-                    else -> "720p HD"
-                }
-                Text(
-                    badge,
-                    color = Color.Black,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .background(Gold, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-                if (!isPlaying) {
+                // Keep the actual video frame centered and dominant instead of
+                // stretching it across a tall/empty preview panel.
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val (previewClipIndex, previewLocalMs) = locate(playheadMs.coerceAtMost(totalTrimmed()))
+                    val previewClip = clips.getOrNull(previewClipIndex)
+                    val previewAspect = previewClip?.let {
+                        previewAspectRatio(it.width, it.height, it.rotation, it.cropIdx)
+                    } ?: (16f / 9f)
+                    val frameWidth = minOf(
+                        maxWidth - 12.dp,
+                        (maxHeight - 12.dp) * previewAspect
+                    ).coerceAtLeast(1.dp)
+                    val frameHeight = (frameWidth / previewAspect).coerceAtLeast(1.dp)
                     Box(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(NeonBrush)
-                            .border(2.dp, GlowBorder, CircleShape)
-                            .clickable { togglePlay() },
-                        contentAlignment = Alignment.Center
+                            .width(frameWidth)
+                            .height(frameHeight)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.Black)
+                            .border(1.dp, Color(0x664F72FF), RoundedCornerShape(10.dp))
                     ) {
-                        Text("▶", fontSize = 28.sp, color = TextMain)
+                        AndroidView(
+                            factory = { ctx ->
+                                PlayerView(ctx).apply {
+                                    useController = false
+                                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                                    player = exoPlayer
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        val previewOverlayBitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+                            initialValue = null,
+                            key1 = previewClip?.overlayUri
+                        ) {
+                            value = withContext(Dispatchers.IO) {
+                                previewClip?.overlayUri?.let { uri ->
+                                    loadBitmap(context, uri, 1200)?.asImageBitmap()
+                                }
+                            }
+                        }
+                        previewClip?.drawing?.let { drawingBitmap ->
+                            Image(
+                                bitmap = drawingBitmap.asImageBitmap(),
+                                contentDescription = "ویڈیو پر ڈرائنگ",
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        previewOverlayBitmap?.let { bitmap ->
+                            val imageAlignment = when (previewClip?.imagePos) {
+                                0 -> Alignment.TopEnd
+                                1 -> Alignment.TopStart
+                                2 -> Alignment.BottomEnd
+                                3 -> Alignment.BottomStart
+                                else -> Alignment.Center
+                            }
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = "ویڈیو تصویر اوورلے",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .align(imageAlignment)
+                                    .width(frameWidth * (0.34f * (previewClip?.overlayScale ?: 1f).coerceIn(0.2f, 2.5f)))
+                                    .alpha((previewClip?.overlayOpacity ?: 1f).coerceIn(0f, 1f))
+                                    .aspectRatio(bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1))
+                                    .padding(10.dp)
+                            )
+                        }
+                        val previewSubtitle = previewClip?.let { clip ->
+                            val clipTimeMs = (previewLocalMs / clip.speed.coerceAtLeast(0.01f)).toLong()
+                            clip.subtitles.firstOrNull { cue ->
+                                clipTimeMs >= cue.startMs && clipTimeMs < cue.endMs
+                            }?.text
+                        }
+                        if (!previewSubtitle.isNullOrBlank()) {
+                            Text(
+                                previewSubtitle,
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 18.dp, vertical = 12.dp)
+                                    .background(Color(0xCC000000), RoundedCornerShape(10.dp))
+                                    .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                        val previewText = previewClip?.text.orEmpty()
+                        if (previewText.isNotBlank() && previewClip != null) {
+                            val textAlignment = when (previewClip.textPos) {
+                                0 -> Alignment.TopCenter
+                                1 -> Alignment.Center
+                                else -> Alignment.BottomCenter
+                            }
+                            Text(
+                                previewText,
+                                color = Color(colorValues.getOrElse(previewClip.textColorIdx) { 0xFFFFFFFF.toInt() }),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .align(textAlignment)
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                    .background(Color(0x66000000), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                        val previewSticker = previewClip?.sticker.orEmpty()
+                        if (previewSticker.isNotBlank() && previewClip != null) {
+                            val stickerAlignment = when (previewClip.stickerPos) {
+                                0 -> Alignment.TopEnd
+                                1 -> Alignment.TopStart
+                                2 -> Alignment.BottomEnd
+                                3 -> Alignment.BottomStart
+                                else -> Alignment.Center
+                            }
+                            Text(
+                                previewSticker,
+                                fontSize = 30.sp,
+                                modifier = Modifier.align(stickerAlignment).padding(12.dp)
+                            )
+                        }
+                        val previewShape = previewClip?.shape.orEmpty()
+                        if (previewShape.isNotBlank() && previewClip != null) {
+                            val shapeAlignment = when (previewClip.shapePos) {
+                                0 -> Alignment.TopEnd
+                                1 -> Alignment.TopStart
+                                2 -> Alignment.BottomEnd
+                                3 -> Alignment.BottomStart
+                                else -> Alignment.Center
+                            }
+                            Text(
+                                previewShape,
+                                color = Color(colorValues.getOrElse(previewClip.shapeColorIdx) { 0xFFFFFFFF.toInt() }),
+                                fontSize = 32.sp,
+                                modifier = Modifier.align(shapeAlignment).padding(12.dp)
+                            )
+                        }
+                        val badge = when (resolution) {
+                            "4K" -> "4K ULTRA HD"
+                            "1080p" -> "1080p HD"
+                            else -> "720p HD"
+                        }
+                        Text(
+                            badge,
+                            color = Color.Black,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(8.dp)
+                                .background(Gold, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                        if (!isPlaying) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .size(64.dp)
+                                    .clip(CircleShape)
+                                    .background(NeonBrush)
+                                    .border(2.dp, GlowBorder, CircleShape)
+                                    .clickable { togglePlay() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("▶", fontSize = 28.sp, color = TextMain)
+                            }
+                        }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ColumnScope.EditorHubBar(ed: EditorCtx) {
+    with(ed) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .background(Color(0xFF111723))
+                .padding(horizontal = 9.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            listOf(
+                Triple("▣", "میڈیا", { pickVideos() }),
+                Triple("♫", "آڈیو", { activeTool = "موسیقی" }),
+                Triple("✦", "ایفیکٹ", { activeTool = "ایفیکٹس" }),
+                Triple("T", "لیئر / ٹیکسٹ", { activeTool = "ٹیکسٹ شامل کریں" })
+            ).forEach { item ->
+                Column(
+                    modifier = Modifier.weight(1f).height(49.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF293246), Color(0xFF1B2230))))
+                        .border(1.dp, Color(0x334F72FF), RoundedCornerShape(12.dp))
+                        .clickable { item.third() },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(item.first, color = Color(0xFFB99BFF), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(item.second, color = TextMain, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -392,7 +561,7 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height((84 + extra * 24).dp)
+                    .height((176 + extra * 24).dp)
                     .background(Color(0xFF0E0B26))
             ) {
                 val halfW = maxWidth / 2
@@ -403,6 +572,28 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
                         .padding(vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    Row(
+                        modifier = Modifier.height(25.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Spacer(Modifier.width(halfW))
+                        val totalSeconds = (totalTrimmed() / 1000L).toInt().coerceAtLeast(30)
+                        val tickCount = (totalSeconds / 5) + 1
+                        repeat(tickCount) { tick ->
+                            Column(
+                                modifier = Modifier.width((5f * dpPerSec).dp),
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Text(
+                                    "00:%02d".format(tick * 5),
+                                    color = Color(0xFFCDD3E0),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Box(Modifier.width(1.dp).height(5.dp).background(Color(0xFF657087)))
+                            }
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.width(halfW))
                         clips.forEachIndexed { index, item ->
@@ -535,9 +726,9 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .width(2.dp)
+                        .width(3.dp)
                         .fillMaxHeight()
-                        .background(Color.White)
+                        .background(Color(0xFFFF365E))
                 )
             }
         }
@@ -549,49 +740,121 @@ internal fun ColumnScope.CutBar(ed: EditorCtx) {
     with(ed) {
         if (clips.isNotEmpty()) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF0E0B26))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111723))
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        "کاٹنے کا طریقہ: ٹائم لائن کو کھینچ کر سفید لکیر کٹ کی جگہ پر لائیں، پھر ✂️ دبائیں",
-                        color = TextDim,
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        "🔍➖",
-                        fontSize = 14.sp,
-                        color = TextMain,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(CardBrush)
-                            .clickable { zoom(0.7f) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                    Text(
-                        "🔍➕",
-                        fontSize = 14.sp,
-                        color = TextMain,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(CardBrush)
-                            .clickable { zoom(1.4f) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("QUICK EDIT", color = Color(0xFFB99BFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("ٹائم لائن کو سفید پلے ہیڈ پر لا کر کٹ لگائیں", color = TextDim, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        NeonChip("−") { zoom(0.7f) }
+                        NeonChip("+") { zoom(1.4f) }
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CutButton("✂️", "یہاں سے کاٹیں", true, Modifier.weight(1.5f)) { splitAtPlayhead() }
-                    CutButton("⬅️", "بائیں حذف", false, Modifier.weight(1f)) { trimAtPlayhead(true) }
-                    CutButton("➡️", "دائیں حذف", false, Modifier.weight(1f)) { trimAtPlayhead(false) }
-                    CutButton("🗑️", "کلپ حذف", false, Modifier.weight(1f)) { deleteSelected() }
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    CutButton("✂", "Split", true, Modifier.weight(1.1f)) { splitAtPlayhead() }
+                    CutButton("◀", "Trim L", false, Modifier.weight(1f)) { trimAtPlayhead(true) }
+                    CutButton("▶", "Trim R", false, Modifier.weight(1f)) { trimAtPlayhead(false) }
+                    CutButton("🗑", "Delete", false, Modifier.weight(1f)) { deleteSelected() }
+                }
+            }
+        }
+    }
+}
+@Composable
+internal fun ColumnScope.ToolBar(ed: EditorCtx) {
+    with(ed) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(88.dp)
+                .background(Color(0xFF171B27))
+                .padding(horizontal = 5.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val featured = listOf(
+                Tool("✂", "Cut", true), Tool("◀▶", "Split", true),
+                Tool("◴", "Speed", true), Tool("▣", "Crop", true),
+                Tool("↻", "Rotate", true), Tool("☷", "Adjust", true),
+                Tool("◉", "Filter", true), Tool("✦", "Effect", true),
+                Tool("▤", "Ratio", true), Tool("🗑", "Delete", true)
+            )
+            featured.forEach { tool ->
+                val canonical = when (tool.label) {
+                    "Cut" -> "کاٹیں"
+                    "Split" -> "تقسیم"
+                    "Speed" -> "رفتار"
+                    "Crop" -> "کراپ"
+                    "Rotate" -> "گھمائیں"
+                    "Adjust" -> "رنگ درست کریں"
+                    "Filter" -> "فلٹرز"
+                    "Effect" -> "ایفیکٹس"
+                    "Ratio" -> "سائز / ریشو"
+                    "Delete" -> "حذف"
+                    else -> tool.label
+                }
+                GlowTool(
+                    tool = tool,
+                    active = activeTool == canonical,
+                    modifier = Modifier.weight(1f)
+                ) { onToolClick(tool) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EditorSideRail(ed: EditorCtx, modifier: Modifier = Modifier) {
+    with(ed) {
+        Column(
+            modifier = modifier
+                .background(Color(0xFF111723))
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            listOf(
+                Triple("▣", "Media", "media"),
+                Triple("♫", "Audio", "audio"),
+                Triple("T", "Text", "text"),
+                Triple("☻", "Stickers", "stickers"),
+                Triple("✦", "Effects", "effects"),
+                Triple("◉", "Filters", "filters"),
+                Triple("•••", "More", "more")
+            ).forEach { item ->
+                val selectedRail = when (item.third) {
+                    "media" -> activeTool == "میڈیا"
+                    "audio" -> activeTool == "موسیقی"
+                    "text" -> activeTool == "ٹیکسٹ شامل کریں"
+                    "stickers" -> activeTool == "اسٹیکرز"
+                    "effects" -> activeTool == "ایفیکٹس"
+                    "filters" -> activeTool == "فلٹرز"
+                    else -> activeTool == "تمام ٹولز"
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                        .heightIn(min = 38.dp, max = 68.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .then(if (selectedRail) Modifier.background(NeonBrush) else Modifier.background(Color(0xFF202838)))
+                        .clickable {
+                            when (item.third) {
+                                "media" -> pickVideos()
+                                "audio" -> activeTool = "موسیقی"
+                                "text" -> activeTool = "ٹیکسٹ شامل کریں"
+                                "stickers" -> activeTool = "اسٹیکرز"
+                                "effects" -> activeTool = "ایفیکٹس"
+                                "filters" -> activeTool = "فلٹرز"
+                                else -> activeTool = "تمام ٹولز"
+                            }
+                        }.padding(vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(item.first, color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(item.second, color = TextMain, fontSize = 9.sp, maxLines = 1)
                 }
             }
         }
@@ -599,53 +862,111 @@ internal fun ColumnScope.CutBar(ed: EditorCtx) {
 }
 
 @Composable
-internal fun ColumnScope.ToolBar(ed: EditorCtx) {
+internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
+    var showHelp by remember { mutableStateOf(false) }
     with(ed) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF0E0B26))
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Box(
+            modifier = modifier.background(Color(0xFF101622)),
+            contentAlignment = Alignment.Center
         ) {
-            QuickChip("✨", "Auto Enhance", true) { autoEnhance() }
-            QuickChip("🖼️", "Background Remover", false) {
-                toast("Not Configured: اس کے لیے AI سروس جوڑنی ہو گی")
-            }
-            QuickChip("🎙️", "Speech to Text", false) {
-                toast("Not Configured: اس کے لیے AI سروس جوڑنی ہو گی")
-            }
-            QuickChip("🪄", "AI Magic Edit", false) {
-                toast("Not Configured: اس کے لیے AI سروس جوڑنی ہو گی")
-            }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color(0xFF17123F), Color(0xFF0D0A26))))
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 4.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            categories.forEach { cat ->
+            Box(
+                modifier = Modifier.size(204.dp).clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(Color(0xFF34354B), Color(0xFF171C2A))))
+                    .border(2.dp, Color(0xFF68738E), CircleShape)
+            ) {
+                // Four independently actionable quadrants around the central Layer hub.
                 Column(
-                    modifier = Modifier
-                        .width(46.dp)
-                        .height(64.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF241F4A)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    modifier = Modifier.align(Alignment.TopCenter).clickable { pickVideos() }.padding(top = 15.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(cat.icon, fontSize = 16.sp, color = Gold)
-                    Text(cat.label, fontSize = 9.sp, color = Gold, maxLines = 1)
+                    Text("▣", color = TextMain, fontSize = 25.sp)
+                    Text("Media", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                cat.tools.forEach { tool ->
-                    GlowTool(tool, isActive(tool)) { onToolClick(tool) }
+                Column(
+                    modifier = Modifier.align(Alignment.CenterStart).clickable { activeTool = "ایفیکٹس" }.padding(start = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("▰", color = TextMain, fontSize = 23.sp)
+                    Text("Effect", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(
+                    modifier = Modifier.align(Alignment.CenterEnd).clickable { activeTool = "موسیقی" }.padding(end = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("♫", color = TextMain, fontSize = 25.sp)
+                    Text("Audio", color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter).clickable {
+                        if (isRecordingVoiceover) stopVoiceoverRecording()
+                        else recordAudioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                    }.padding(bottom = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("🎙", color = TextMain, fontSize = 23.sp)
+                    Text(if (isRecordingVoiceover) "STOP REC" else "REC", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    modifier = Modifier.align(Alignment.Center).size(70.dp).clip(CircleShape)
+                        .background(NeonBrush).border(2.dp, Color(0xFFB99BFF), CircleShape)
+                        .clickable { activeTool = "لیئر" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Layer", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
+            Column(
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 3.dp),
+                verticalArrangement = Arrangement.spacedBy(13.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                listOf("↶", "?", if (isPlaying) "Ⅱ" else "▶").forEachIndexed { index, symbol ->
+                    Box(
+                        modifier = Modifier.size(39.dp).clip(CircleShape)
+                            .background(Color(0xFF252D40))
+                            .border(1.dp, Color(0xFF66728C), CircleShape)
+                            .clickable {
+                                when (index) {
+                                    0 -> undo()
+                                    1 -> showHelp = true
+                                    else -> togglePlay()
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(symbol, color = TextMain, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Text(
+                "RAHGEER EDITOR",
+                color = Color(0xFF9EA9C0),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp)
+            )
+        }
+        if (showHelp) {
+            AlertDialog(
+                onDismissRequest = { showHelp = false },
+                title = { Text("Rahgeer Video Editor — مدد", color = TextMain) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("1. Media سے ایک یا زیادہ ویڈیوز شامل کریں۔", color = TextMain)
+                        Text("2. ٹائم لائن پر کلپ منتخب کریں اور پلے ہیڈ کو مطلوبہ جگہ رکھیں۔", color = TextMain)
+                        Text("3. نیچے Cut، Split، Speed، Crop، Rotate، Adjust، Filter اور Effect استعمال کریں۔", color = TextMain)
+                        Text("4. دائیں گول مینو سے Audio، Effect، Layer اور REC کھولیں۔", color = TextMain)
+                        Text("5. Save Project سے کام محفوظ کریں اور Export سے ویڈیو بنائیں۔", color = TextMain)
+                        Text("Undo اور Play کے بٹن گول مینو کے دائیں جانب ہیں۔", color = TextDim)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showHelp = false }) {
+                        Text("سمجھ گیا", color = Color(0xFFB99BFF))
+                    }
+                },
+                containerColor = Panel
+            )
         }
     }
 }

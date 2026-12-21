@@ -212,6 +212,8 @@ internal data class Clip(
     val drawing: Bitmap? = null,
     val overlayUri: Uri? = null,
     val imagePos: Int = 3,
+    val overlayScale: Float = 1f,
+    val overlayOpacity: Float = 1f,
     val subtitles: List<SubtitleCue> = emptyList(),
     val freezeFrameUri: Uri? = null,
     val freezeFrameAtMs: Long = 0L,
@@ -220,6 +222,90 @@ internal data class Clip(
     val trimmedMs: Long get() = ((endFrac - startFrac) * durationMs).toLong()
     val outDur: Long get() = (trimmedMs / speed).toLong()
 }
+
+internal fun previewAspectRatio(width: Int, height: Int, rotation: Int, cropIdx: Int): Float {
+    val sourceRatio = if (width > 0 && height > 0) {
+        width.toFloat() / height.toFloat()
+    } else {
+        16f / 9f
+    }
+    val normalizedRotation = ((rotation % 360) + 360) % 360
+    val rotatedRatio = if (normalizedRotation == 90 || normalizedRotation == 270) {
+        1f / sourceRatio
+    } else {
+        sourceRatio
+    }
+    return cropRatios.getOrNull(cropIdx)
+        ?.takeIf { it.isFinite() && it > 0f }
+        ?: rotatedRatio.takeIf { it.isFinite() && it > 0f }
+        ?: (16f / 9f)
+}
+
+internal data class ClipSplitResult(val first: Clip, val second: Clip)
+
+/** Returns the source fractions for a safe split, or null for an invalid cut. */
+internal fun splitClipFractions(
+    durationMs: Long,
+    startFrac: Float,
+    endFrac: Float,
+    localPositionMs: Long,
+    minimumSideMs: Long = 200L
+): Pair<Float, Float>? {
+    if (durationMs <= 0L || !startFrac.isFinite() || !endFrac.isFinite()) return null
+    if (startFrac < 0f || endFrac > 1f || endFrac <= startFrac) return null
+    val trimmedDuration = ((endFrac - startFrac) * durationMs).toLong()
+    val minSide = minimumSideMs.coerceAtLeast(1L)
+    if (trimmedDuration < minSide * 2L) return null
+    if (localPositionMs < minSide || localPositionMs > trimmedDuration - minSide) return null
+    val splitFraction = (startFrac.toDouble() + localPositionMs.toDouble() / durationMs.toDouble()).toFloat()
+    if (!splitFraction.isFinite() || splitFraction <= startFrac || splitFraction >= endFrac) return null
+    return startFrac to splitFraction
+}
+
+/** Splits a trimmed clip at a source-timeline position without losing its edit settings. */
+internal fun splitClipAtLocalPosition(clip: Clip, localPositionMs: Long, minimumSideMs: Long = 200L): ClipSplitResult? {
+    val fractions = splitClipFractions(clip.durationMs, clip.startFrac, clip.endFrac, localPositionMs, minimumSideMs) ?: return null
+    return ClipSplitResult(
+        first = clip.copy(endFrac = fractions.second),
+        second = clip.copy(startFrac = fractions.second)
+    )
+}
+
+internal data class TimelineSegment(val sourceDurationMs: Long, val speed: Float)
+
+internal fun mapTimelineSegmentsToOutputTime(
+    segments: List<TimelineSegment>,
+    positionMs: Long
+): Long {
+    val totalSourceDuration = segments.sumOf { it.sourceDurationMs.coerceAtLeast(0L) }
+    var remaining = positionMs.coerceIn(0L, totalSourceDuration)
+    var output = 0L
+    for (segment in segments) {
+        val sourceDuration = segment.sourceDurationMs.coerceAtLeast(0L)
+        val speed = segment.speed.takeIf { it.isFinite() && it > 0f } ?: 1f
+        val outputDuration = (sourceDuration.toDouble() / speed.toDouble())
+            .toLong().coerceAtLeast(0L)
+        if (remaining >= sourceDuration) {
+            output += outputDuration
+            remaining -= sourceDuration
+        } else {
+            output += (remaining.toDouble() / speed.toDouble()).toLong().coerceAtLeast(0L)
+            break
+        }
+    }
+    val totalOutputDuration = segments.sumOf { segment ->
+        val duration = segment.sourceDurationMs.coerceAtLeast(0L)
+        val speed = segment.speed.takeIf { it.isFinite() && it > 0f } ?: 1f
+        (duration.toDouble() / speed.toDouble()).toLong().coerceAtLeast(0L)
+    }
+    return output.coerceIn(0L, totalOutputDuration)
+}
+
+internal fun mapTimelinePositionToOutputTime(clips: List<Clip>, positionMs: Long): Long =
+    mapTimelineSegmentsToOutputTime(
+        clips.map { TimelineSegment(it.trimmedMs, it.speed) },
+        positionMs
+    )
 
 internal data class Tool(
     val icon: String,

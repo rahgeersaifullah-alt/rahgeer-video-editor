@@ -3,6 +3,7 @@
 package com.rahgeer.videoeditor
 
 import android.os.Bundle
+import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.collectLatest
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Bg)
@@ -73,16 +77,103 @@ fun EditorScreen() {
 
     EditorEffects(ed)
 
-    Column(modifier = Modifier.fillMaxSize().background(Bg)) {
-        ProjectBar(ed)
-        TopBar(ed)
-        PreviewArea(ed)
-        TransportBar(ed)
-        TimelineArea(ed)
-        CutBar(ed)
-        ToolPanel(ed)
-        TickerPanel(ed)
-        ToolBar(ed)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Bg)) {
+        val wideEditor = maxWidth >= 480.dp
+        if (wideEditor) {
+            // Match the supplied KineMaster-style reference: left tool rail,
+            // preview in the center, circular tool wheel at right, timeline
+            // below the work area, and the editing strip along the bottom.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF0B0E17))
+                ) {
+                    TopBar(ed)
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .background(Color(0xFF0B0E17))
+                    ) {
+                        EditorSideRail(ed, Modifier.width(64.dp).fillMaxHeight())
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            // Keep the preview as the primary workspace. The timeline
+                            // and editing panels live in a separate scrollable lower area,
+                            // so their content can never squeeze the actual video preview
+                            // down to a narrow strip on landscape screens.
+                            Row(
+                                modifier = Modifier
+                                    .weight(2.0f)
+                                    .fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                ) {
+                                    PreviewArea(ed)
+                                    TransportBar(ed)
+                                }
+                                RadialToolMenu(ed, Modifier.width(190.dp).fillMaxHeight())
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .weight(0.75f)
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .background(Color(0xFF0E0B26))
+                            ) {
+                                TimelineArea(ed)
+                                ToolPanel(ed)
+                                TickerPanel(ed)
+                            }
+                        }
+                    }
+                    ToolBar(ed)
+                }
+            }
+        } else {
+            // Phone layout: keep the preview and transport controls in a stable
+            // editing viewport; scroll only the lower timeline/tool workspace.
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF080B12))
+            ) {
+                ProjectBar(ed)
+                TopBar(ed)
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .background(Color(0xFF090D16))
+                ) {
+                    PreviewArea(ed)
+                    EditorHubBar(ed)
+                    TransportBar(ed)
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxWidth()
+                        .background(Color(0xFF0B1020))
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    TimelineArea(ed)
+                    CutBar(ed)
+                    ToolPanel(ed)
+                    TickerPanel(ed)
+                    ToolBar(ed)
+                }
+            }
+        }
     }
 
     DrawDialog(ed)

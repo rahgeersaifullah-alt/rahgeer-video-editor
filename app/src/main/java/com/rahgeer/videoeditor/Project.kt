@@ -127,6 +127,8 @@ private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject
     o.put("shapePos", c.shapePos)
     o.put("frameIdx", c.frameIdx)
     o.put("imagePos", c.imagePos)
+    o.put("overlayScale", c.overlayScale.toDouble())
+    o.put("overlayOpacity", c.overlayOpacity.toDouble())
     val subtitleArray = JSONArray()
     c.subtitles.forEach { cue ->
         subtitleArray.put(JSONObject().put("startMs", cue.startMs).put("endMs", cue.endMs).put("text", cue.text))
@@ -203,6 +205,8 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
         shapePos = o.optInt("shapePos", 1).coerceIn(cornerX.indices),
         frameIdx = o.optInt("frameIdx", 0).coerceIn(frameNames.indices),
         imagePos = o.optInt("imagePos", 3).coerceIn(cornerX.indices),
+        overlayScale = o.optDouble("overlayScale", 1.0).toFloat().coerceIn(0.2f, 2.5f),
+        overlayOpacity = o.optDouble("overlayOpacity", 1.0).toFloat().coerceIn(0f, 1f),
         subtitles = (o.optJSONArray("subtitles") ?: JSONArray()).let { arr ->
             (0 until arr.length()).mapNotNull { index ->
                 val cue = arr.optJSONObject(index) ?: return@mapNotNull null
@@ -331,6 +335,11 @@ internal fun EditorCtx.newProject() {
     soundEffectFadeOutMs = 0
     muteAll = false
     watermark = false
+    // A new project starts from clean export defaults instead of inheriting
+    // the previous project's resolution, frame rate, or quality selection.
+    resolution = "1080p"
+    fps = "30"
+    quality = "اعلیٰ"
     transitionIdx = 0
     aspectIdx = 0
     activeTool = ""

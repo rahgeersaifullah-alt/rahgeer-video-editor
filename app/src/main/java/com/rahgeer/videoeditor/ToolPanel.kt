@@ -23,9 +23,17 @@ import kotlinx.coroutines.launch
 
 internal fun shiftSubtitleCue(cue: SubtitleCue, deltaMs: Long, maxDurationMs: Long): SubtitleCue? {
     val duration = maxDurationMs.coerceAtLeast(0L)
+    if (cue.startMs < 0L || cue.endMs <= cue.startMs) return null
     val cueDuration = cue.endMs - cue.startMs
-    if (cue.startMs < 0L || cueDuration <= 0L || cueDuration > duration) return null
-    val newStart = (cue.startMs + deltaMs).coerceIn(0L, duration - cueDuration)
+    if (cueDuration > duration) return null
+
+    // Clamp the requested movement before adding it. This avoids Long overflow
+    // when a malformed/imported subtitle or an extreme shift value is supplied.
+    val latestStart = duration - cueDuration
+    val minDelta = -cue.startMs
+    val maxDelta = latestStart - cue.startMs
+    val safeDelta = deltaMs.coerceIn(minDelta, maxDelta)
+    val newStart = cue.startMs + safeDelta
     return cue.copy(startMs = newStart, endMs = newStart + cueDuration)
 }
 
@@ -70,6 +78,96 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                 }
 
                 when (activeTool) {
+                    "تمام ٹولز" -> {
+                        Text(
+                            "تمام ایڈیٹنگ ٹولز — دستیاب ٹول منتخب کریں",
+                            color = TextDim,
+                            fontSize = 12.sp
+                        )
+                        categories.forEach { category ->
+                            Text(
+                                "${category.icon}  ${category.label}",
+                                color = Gold,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                category.tools.forEach { tool ->
+                                    AssistChip(
+                                        onClick = {
+                                            if (tool.ready) onToolClick(tool)
+                                            else toast("${tool.label}: یہ سہولت ابھی مکمل فعال نہیں")
+                                        },
+                                        enabled = true,
+                                        label = {
+                                            Text(
+                                                tool.label + if (tool.ready) "" else " • زیرِ تیاری",
+                                                fontSize = 11.sp
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Text(tool.icon, fontSize = 13.sp)
+                                        },
+                                        colors = AssistChipDefaults.assistChipColors(
+                                            containerColor = if (tool.ready) Color(0xFF292344) else Color(0xFF30323A),
+                                            labelColor = if (tool.ready) TextMain else TextDim,
+                                            leadingIconContentColor = TextMain
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    "لیئر" -> {
+                        Text(
+                            "ویڈیو کے اوپر ٹیکسٹ، اسٹیکر، شکل یا تصویر شامل کریں۔",
+                            color = TextDim,
+                            fontSize = 12.sp
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                Tool("T", "ٹیکسٹ شامل کریں", true),
+                                Tool("😍", "اسٹیکرز", true),
+                                Tool("🙂", "ایموجی", true),
+                                Tool("🔷", "شکلیں", true),
+                                Tool("📷", "تصویر اوورلے", true),
+                                Tool("✏️", "ڈرائنگ", true),
+                                Tool("📰", "نیوز ٹکر", true)
+                            ).forEach { tool ->
+                                Button(
+                                    onClick = { onToolClick(tool) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF302653))
+                                ) {
+                                    Text("${tool.icon} ${tool.label}", color = TextMain, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+
+                    "کاٹیں" -> if (cur != null) {
+                        Text(
+                            "پلے ہیڈ کو مطلوبہ جگہ پر رکھیں، پھر غیر ضروری حصہ ہٹائیں۔ یا ویڈیو کلپ کے سنہری کنارے کھینچ کر ٹرم کریں۔",
+                            color = TextDim,
+                            fontSize = 12.sp
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SmallAction("پلے ہیڈ سے پہلے حذف") { trimAtPlayhead(true) }
+                            SmallAction("پلے ہیڈ کے بعد حذف") { trimAtPlayhead(false) }
+                        }
+                    }
+
                     "سب ٹائٹل فائل" -> if (cur != null) {
                         Text("SRT سب ٹائٹل فائل منتخب کریں۔ اوقات منتخب کلپ کے آغاز سے شمار ہوں گے۔", color = TextDim, fontSize = 11.sp)
                         Button(
@@ -494,6 +592,23 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                             }
                         }
                         ChipRow(cornerNames, cur.imagePos) { clips[selected] = cur.copy(imagePos = it) }
+                        if (cur.overlayUri != null) {
+                            LabeledSlider(
+                                "تصویر کا سائز: \${(cur.overlayScale * 100).toInt()}%",
+                                cur.overlayScale,
+                                0.2f..2.5f,
+                                { clips[selected] = cur.copy(overlayScale = it) },
+                                {}
+                            )
+                            LabeledSlider(
+                                "تصویر کی شفافیت: \${(cur.overlayOpacity * 100).toInt()}%",
+                                cur.overlayOpacity,
+                                0f..1f,
+                                { clips[selected] = cur.copy(overlayOpacity = it) },
+                                {}
+                            )
+                            Text("تصویر کو ویڈیو کے اوپر چھوٹا بڑا کریں اور اس کی شفافیت مقرر کریں۔", color = TextDim, fontSize = 11.sp)
+                        }
                     }
 
                     "وائس چینجر" -> if (cur != null) {

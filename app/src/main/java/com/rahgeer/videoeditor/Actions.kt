@@ -62,13 +62,13 @@ internal fun EditorCtx.splitAtPlayhead() {
     }
     val (i, local) = locate(playheadMs)
     val c = clips[i]
-    if (local < 200L || local > c.trimmedMs - 200L) {
-        toast("سفید لکیر کو کلپ کے اندر لائیں (کناروں سے ذرا ہٹ کر)")
+    val split = splitClipAtLocalPosition(c, local)
+    if (split == null) {
+        toast("تقسیم کے لیے دونوں طرف کم از کم 200 ملی سیکنڈ جگہ رکھیں")
         return
     }
-    val frac = c.startFrac + local.toFloat() / c.durationMs
-    clips[i] = c.copy(endFrac = frac)
-    clips.add(i + 1, c.copy(startFrac = frac))
+    clips[i] = split.first
+    clips.add(i + 1, split.second)
     rebuild(playheadMs)
     toast("کلپ دو حصوں میں تقسیم ہو گیا")
 }
@@ -507,15 +507,22 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
                 exportProgress = 100f
                 exportState = 4
                 scope.launch {
-                    val saved = withContext(Dispatchers.IO) {
-                        saveToGallery(context, outFile, audioOnly)
+                    // Gallery insertion can fail independently after encoding succeeds
+                    // (for example, MediaStore permission or storage-provider errors).
+                    // Keep the encoded file and always leave the export UI in a finished state.
+                    val saved = try {
+                        withContext(Dispatchers.IO) {
+                            saveToGallery(context, outFile, audioOnly)
+                        }
+                    } catch (_: Exception) {
+                        null
                     }
                     lastExportUri = saved
                     exportMessage = if (saved != null) {
                         if (audioOnly) "آڈیو محفوظ ہو گئی (Music/Rahgeer)"
                         else "ویڈیو گیلری میں محفوظ ہو گئی (Movies/Rahgeer)"
                     } else {
-                        "فائل اس جگہ محفوظ ہوئی:\n${outFile.absolutePath}"
+                        "گیلری میں محفوظ نہیں ہو سکی۔ فائل یہاں موجود ہے:\n${outFile.absolutePath}"
                     }
                     exportFile = null
                     transformer = null
@@ -545,7 +552,17 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
         .build()
     transformer = t
     exportState = 1
-    t.start(project, outFile.absolutePath)
+    try {
+        t.start(project, outFile.absolutePath)
+    } catch (e: Exception) {
+        // Some devices reject an encoder/output configuration synchronously,
+        // before Transformer can report an asynchronous onError callback.
+        try { outFile.delete() } catch (_: Exception) {}
+        transformer = null
+        exportFile = null
+        exportState = 3
+        exportMessage = "ایکسپورٹ شروع نہیں ہو سکا: ${e.localizedMessage ?: "ڈیوائس کی انکوڈنگ سیٹنگ دستیاب نہیں"}"
+    }
 }
 
 internal fun EditorCtx.cancelExport() {
@@ -568,13 +585,31 @@ internal fun EditorCtx.cancelExport() {
 
 internal fun EditorCtx.onToolClick(tool: Tool) {
     val needsClip = selected in clips.indices
-    if (tool.label != "نیوز ٹکر") TickerSettings.shown = false
-    when (tool.label) {
+    // The visible KineMaster-style toolbar uses short English labels. Convert
+    // them to the editor's canonical Urdu action IDs before dispatching so the
+    // buttons open the same real tools as the full tool catalogue.
+    val action = when (tool.label) {
+        "Cut" -> "کاٹیں"
+        "Split" -> "تقسیم"
+        "Speed" -> "رفتار"
+        "Crop" -> "کراپ"
+        "Rotate" -> "گھمائیں"
+        "Adjust" -> "رنگ درست کریں"
+        "Filter" -> "فلٹرز"
+        "Effect" -> "ایفیکٹس"
+        "Ratio" -> "سائز / ریشو"
+        "Delete" -> "حذف"
+        else -> tool.label
+    }
+    if (action != "نیوز ٹکر") TickerSettings.shown = false
+    when (action) {
         "نیوز ٹکر" -> {
             activeTool = ""
             TickerSettings.shown = true
         }
-        "کاٹیں" -> toast(tool.hint)
+        "کاٹیں" -> {
+            if (needsClip) activeTool = action else toast("پہلے ویڈیو چنیں")
+        }
         "تقسیم" -> splitAtPlayhead()
         "بائیں حذف" -> trimAtPlayhead(true)
         "دائیں حذف" -> trimAtPlayhead(false)
@@ -583,12 +618,12 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
         "پہلے لائیں" -> moveSelected(-1)
         "بعد لے جائیں" -> moveSelected(1)
         "کراپ", "گھمائیں", "رفتار", "فلٹرز", "ایفیکٹس", "رنگ درست کریں",
-        "روشنی / کنٹراسٹ", "فریمز اور بارڈر", "ٹیکسٹ شامل کریں", "ٹیکسٹ رنگ",
+        "روشنی / کنٹراسٹ", "فریمز اور بارڈر", "سب ٹائٹل فائل", "ٹیکسٹ شامل کریں", "ٹیکسٹ رنگ",
         "اردو فونٹس", "ٹیکسٹ ٹیمپلیٹس", "ٹیکسٹ اینیمیشن", "اسٹیکرز", "ایموجی",
         "شکلیں", "تصویر اوورلے", "وائس چینجر", "آواز کی سطح", "ایکولائزر",
         "شور ہٹائیں", "فیڈ اِن / آؤٹ", "موشن ایفیکٹ", "فلم گرین",
-        "بلر", "شفافیت / بلینڈ", "کی فریم" -> {
-            if (needsClip) activeTool = tool.label else toast("پہلے ویڈیو چنیں")
+        "بلر", "شفافیت / بلینڈ", "کی فریم", "فریز فریم" -> {
+            if (needsClip) activeTool = action else toast("پہلے ویڈیو چنیں")
         }
         "ڈرائنگ" -> {
             if (needsClip) {
@@ -599,7 +634,7 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
                 toast("پہلے ویڈیو چنیں")
             }
         }
-        "سائز / ریشو", "موسیقی", "وائس اوور", "ساؤنڈ ایفیکٹس", "ٹرانزیشنز", "ایکسپورٹ سیٹنگ" -> activeTool = tool.label
+        "سائز / ریشو", "موسیقی", "وائس اوور", "ساؤنڈ ایفیکٹس", "ٹرانزیشنز", "ایکسپورٹ سیٹنگ" -> activeTool = action
         "واٹر مارک" -> {
             watermark = !watermark
             toast(if (watermark) "واٹر مارک آن" else "واٹر مارک بند")
@@ -623,10 +658,25 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
     }
 }
 
-internal fun EditorCtx.isActive(tool: Tool): Boolean = when (tool.label) {
-    "واٹر مارک" -> watermark
-    "خاموش کریں" -> muteAll
-    else -> activeTool == tool.label
+internal fun EditorCtx.isActive(tool: Tool): Boolean {
+    val canonical = when (tool.label) {
+        "Cut" -> "کاٹیں"
+        "Split" -> "تقسیم"
+        "Speed" -> "رفتار"
+        "Crop" -> "کراپ"
+        "Rotate" -> "گھمائیں"
+        "Adjust" -> "رنگ درست کریں"
+        "Filter" -> "فلٹرز"
+        "Effect" -> "ایفیکٹس"
+        "Ratio" -> "سائز / ریشو"
+        "Delete" -> "حذف"
+        else -> tool.label
+    }
+    return when (canonical) {
+        "واٹر مارک" -> watermark
+        "خاموش کریں" -> muteAll
+        else -> activeTool == canonical
+    }
 }
 
 internal fun EditorCtx.onVideosPicked(uris: List<Uri>) {
