@@ -176,6 +176,7 @@ internal data class Clip(
     val endFrac: Float = 1f,
     val speed: Float = 1f,
     val reverse: Boolean = false,
+    val reversePreviewUri: Uri? = null,
     val rotation: Int = 0,
     val cropIdx: Int = 0,
     val filterIdx: Int = 0,
