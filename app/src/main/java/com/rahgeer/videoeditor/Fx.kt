@@ -479,23 +479,6 @@ internal fun audioProcessors(c: Clip): List<AudioProcessor> {
     return list
 }
 
-internal fun outputSize(first: Clip, resolution: String, aspectIdx: Int): Pair<Int, Int> {
-    val shortSide = when (resolution) {
-        "720p" -> 720
-        "4K" -> 2160
-        else -> 1080
-    }
-    val ratio = aspectRatios[aspectIdx]
-        ?: if (first.height > first.width) 9f / 16f else 16f / 9f
-    val w: Int
-    val h: Int
-    if (ratio >= 1f) {
-        h = shortSide
-        w = (shortSide * ratio).toInt()
-    } else {
-        w = shortSide
-        h = (shortSide / ratio).toInt()
-    }
-    return Pair(w - w % 2, h - h % 2)
-}
+internal fun outputSize(first: Clip, resolution: String, aspectIdx: Int): Pair<Int, Int> =
+    resolveExportDimensions(resolution, aspectRatios[aspectIdx], first.width, first.height)
 
