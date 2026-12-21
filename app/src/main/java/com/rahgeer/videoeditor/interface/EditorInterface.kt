@@ -971,3 +971,48 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
         }
     }
 }
+
+@Composable
+internal fun RightInspectorPanel(ed: EditorCtx, modifier: Modifier = Modifier) {
+    with(ed) {
+        Column(
+            modifier = modifier
+                .background(Color(0xFF141A28))
+                .border(1.dp, Color(0xFF343D55), RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp))
+                .verticalScroll(rememberScrollState())
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text("TOOLS  /  PROPERTIES", color = Color(0xFFB99BFF), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+            Text(
+                if (selected in clips.indices) "منتخب کلپ: ${selected + 1}" else "پروجیکٹ کنٹرول",
+                color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.Bold
+            )
+            val actions = listOf(
+                Triple("▣", "میڈیا", { pickVideos() }),
+                Triple("♫", "موسیقی", { activeTool = "موسیقی" }),
+                Triple("T", "ٹیکسٹ شامل کریں", { activeTool = "ٹیکسٹ شامل کریں" }),
+                Triple("✦", "ایفیکٹس", { activeTool = "ایفیکٹس" }),
+                Triple("◉", "فلٹرز", { activeTool = "فلٹرز" }),
+                Triple("▤", "تمام ٹولز", { activeTool = "تمام ٹولز" })
+            )
+            actions.forEach { action ->
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color(0xFF222B3D))
+                        .border(1.dp, Color(0x334F72FF), RoundedCornerShape(11.dp))
+                        .clickable { action.third() }
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(action.first, color = Color(0xFFB99BFF), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(action.second, color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Divider(color = Color(0x334F72FF))
+            ToolPanel(ed)
+        }
+    }
+}
