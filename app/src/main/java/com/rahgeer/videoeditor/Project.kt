@@ -335,6 +335,11 @@ internal fun EditorCtx.newProject() {
     soundEffectFadeOutMs = 0
     muteAll = false
     watermark = false
+    // A new project starts from clean export defaults instead of inheriting
+    // the previous project's resolution, frame rate, or quality selection.
+    resolution = "1080p"
+    fps = "30"
+    quality = "اعلیٰ"
     transitionIdx = 0
     aspectIdx = 0
     activeTool = ""
