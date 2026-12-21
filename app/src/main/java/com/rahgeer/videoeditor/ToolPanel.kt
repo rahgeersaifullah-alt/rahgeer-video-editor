@@ -783,7 +783,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 Text("کمپیکٹ انٹرفیس", color = TextMain, fontWeight = FontWeight.Bold)
                                 Text("کم جگہ میں زیادہ ٹولز دکھائیں", color = TextDim, fontSize = 11.sp)
                             }
-                            Switch(checked = interfaceCompact, onCheckedChange = { setInterfaceCompact(it) })
+                            Switch(checked = interfaceCompact, onCheckedChange = { updateInterfaceCompact(it) })
                         }
                         Text(if (interfaceCompact) "کمپیکٹ لےآؤٹ فعال ہے۔" else "حوالہ تصویر والا کشادہ لےآؤٹ فعال ہے۔", color = Gold, fontSize = 11.sp)
                     }
