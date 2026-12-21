@@ -592,6 +592,23 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                             }
                         }
                         ChipRow(cornerNames, cur.imagePos) { clips[selected] = cur.copy(imagePos = it) }
+                        if (cur.overlayUri != null) {
+                            LabeledSlider(
+                                "تصویر کا سائز: \${(cur.overlayScale * 100).toInt()}%",
+                                cur.overlayScale,
+                                0.2f..2.5f,
+                                { clips[selected] = cur.copy(overlayScale = it) },
+                                {}
+                            )
+                            LabeledSlider(
+                                "تصویر کی شفافیت: \${(cur.overlayOpacity * 100).toInt()}%",
+                                cur.overlayOpacity,
+                                0f..1f,
+                                { clips[selected] = cur.copy(overlayOpacity = it) },
+                                {}
+                            )
+                            Text("تصویر کو ویڈیو کے اوپر چھوٹا بڑا کریں اور اس کی شفافیت مقرر کریں۔", color = TextDim, fontSize = 11.sp)
+                        }
                     }
 
                     "وائس چینجر" -> if (cur != null) {
