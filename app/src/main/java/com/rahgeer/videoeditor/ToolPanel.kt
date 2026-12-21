@@ -335,7 +335,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                     }
 
                     "فریمز اور بارڈر" -> if (cur != null) {
-                        ChipRow(frameNames, cur.frameIdx) { clips[selected] = cur.copy(frameIdx = it) }
+                        ChipRow(frameNames, cur.frameIdx) { updateClip(cur.copy(frameIdx = it)) }
                         Text("فریم ایکسپورٹ شدہ ویڈیو میں نظر آئے گا", color = TextDim, fontSize = 11.sp)
                     }
 
@@ -478,7 +478,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
 
                     "فلم گرین" -> if (cur != null) {
                         ChipRow(listOf("بند", "آن"), if (cur.grain) 1 else 0) {
-                            clips[selected] = cur.copy(grain = it == 1)
+                            updateClip(cur.copy(grain = it == 1))
                         }
                         Text("گرین 1080p تک کی ویڈیو پر لگتا ہے", color = TextDim, fontSize = 11.sp)
                     }
@@ -501,7 +501,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                     "ٹیکسٹ شامل کریں", "ٹیکسٹ رنگ", "اردو فونٹس" -> if (cur != null) {
                         OutlinedTextField(
                             value = cur.text,
-                            onValueChange = { clips[selected] = cur.copy(text = it) },
+                            onValueChange = { updateClip(cur.copy(text = it)) },
                             label = { Text("یہاں متن لکھیں", color = TextDim) },
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -553,7 +553,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         Text("متن ایکسپورٹ شدہ ویڈیو میں نظر آئے گا", color = TextDim, fontSize = 11.sp)
                     }
 
-                    "اسٹیکرز", "ایموجی" -> if (cur != null) {
+                    "اسٹیکرز", "اسٹیکرز", "ایموجی" -> if (cur != null) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -566,22 +566,22 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(if (cur.sticker == e) Accent else Color(0xFF2A2450))
-                                        .clickable { clips[selected] = cur.copy(sticker = e) }
+                                        .clickable { updateClip(cur.copy(sticker = e)) }
                                         .padding(8.dp)
                                 )
                             }
                         }
-                        ChipRow(cornerNames, cur.stickerPos) { clips[selected] = cur.copy(stickerPos = it) }
-                        SmallAction("🗑️ اسٹیکر ہٹائیں") { clips[selected] = cur.copy(sticker = "") }
+                        ChipRow(cornerNames, cur.stickerPos) { updateClip(cur.copy(stickerPos = it)) }
+                        SmallAction("🗑️ اسٹیکر ہٹائیں") { updateClip(cur.copy(sticker = "")) }
                     }
 
                     "شکلیں" -> if (cur != null) {
                         ChipRow(shapeSymbols, shapeSymbols.indexOf(cur.shape)) {
-                            clips[selected] = cur.copy(shape = shapeSymbols[it])
+                            updateClip(cur.copy(shape = shapeSymbols[it]))
                         }
-                        ChipRow(colorNames, cur.shapeColorIdx) { clips[selected] = cur.copy(shapeColorIdx = it) }
-                        ChipRow(cornerNames, cur.shapePos) { clips[selected] = cur.copy(shapePos = it) }
-                        SmallAction("🗑️ شکل ہٹائیں") { clips[selected] = cur.copy(shape = "") }
+                        ChipRow(colorNames, cur.shapeColorIdx) { updateClip(cur.copy(shapeColorIdx = it)) }
+                        ChipRow(cornerNames, cur.shapePos) { updateClip(cur.copy(shapePos = it)) }
+                        SmallAction("🗑️ شکل ہٹائیں") { updateClip(cur.copy(shape = "")) }
                     }
 
                     "تصویر اوورلے" -> if (cur != null) {
