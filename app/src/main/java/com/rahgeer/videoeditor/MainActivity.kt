@@ -3,6 +3,7 @@
 package com.rahgeer.videoeditor
 
 import android.os.Bundle
+import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.collectLatest
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Bg)
@@ -57,21 +61,121 @@ fun EditorScreen() {
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> ed.onImagePicked(uri) }
     ed.musicPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
+        ActivityResultContracts.OpenDocument()
     ) { uri -> ed.onMusicPicked(uri) }
+    ed.subtitlePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri -> ed.onSubtitlePicked(uri) }
+    ed.recordAudioPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) ed.startVoiceoverRecording() else ed.toast("وائس اوور کے لیے مائیک کی اجازت ضروری ہے")
+    }
+    ed.voiceoverPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> ed.onVoiceoverPicked(uri) }
 
     EditorEffects(ed)
 
-    Column(modifier = Modifier.fillMaxSize().background(Bg)) {
-        ProjectBar(ed)
-        TopBar(ed)
-        PreviewArea(ed)
-        TransportBar(ed)
-        TimelineArea(ed)
-        CutBar(ed)
-        ToolPanel(ed)
-        TickerPanel(ed)
-        ToolBar(ed)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Bg)) {
+        val wideEditor = maxWidth >= 480.dp
+        if (wideEditor) {
+            // Match the supplied KineMaster-style reference: left tool rail,
+            // preview in the center, circular tool wheel at right, timeline
+            // below the work area, and the editing strip along the bottom.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF0B0E17))
+                ) {
+                    TopBar(ed)
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .background(Color(0xFF0B0E17))
+                    ) {
+                        // Reference layout: fixed tool rail, preview + radial hub above,
+                        // and a full-width multi-track timeline beneath both work areas.
+                        EditorSideRail(ed, Modifier.width(if (ed.interfaceCompact) 68.dp else 84.dp).fillMaxHeight())
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            // Exact reference hierarchy: preview + radial Layer wheel,
+                            // then the multi-track timeline directly underneath.
+                            Row(
+                                modifier = Modifier
+                                    .weight(1.45f)
+                                    .fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                ) {
+                                    PreviewArea(ed)
+                                }
+                                RadialToolMenu(
+                                    ed,
+                                    Modifier.width(if (ed.interfaceCompact) 232.dp else 260.dp).fillMaxHeight()
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .background(Color(0xFF0E0B26))
+                            ) {
+                                TimelineArea(ed)
+                                ToolPanel(ed)
+                                TickerPanel(ed)
+                            }
+                        }
+                    }
+                    ToolBar(ed)
+                }
+            }
+        } else {
+            // Phone layout: keep the preview and transport controls in a stable
+            // editing viewport; scroll only the lower timeline/tool workspace.
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF080B12))
+            ) {
+                ProjectBar(ed)
+                TopBar(ed)
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .background(Color(0xFF090D16))
+                ) {
+                    PreviewArea(ed)
+                    EditorHubBar(ed)
+                    TransportBar(ed)
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxWidth()
+                        .background(Color(0xFF0B1020))
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    TimelineArea(ed)
+                    CutBar(ed)
+                    ToolPanel(ed)
+                    TickerPanel(ed)
+                    ToolBar(ed)
+                }
+            }
+        }
     }
 
     DrawDialog(ed)
@@ -100,6 +204,7 @@ internal fun EditorEffects(ed: EditorCtx) {
             exoPlayer.addListener(listener)
             onDispose {
                 exoPlayer.removeListener(listener)
+                releaseVoiceRecorder()
                 exoPlayer.release()
             }
         }
@@ -130,9 +235,12 @@ internal fun EditorEffects(ed: EditorCtx) {
         LaunchedEffect(Unit) {
             snapshotFlow { clips.toList() }.collectLatest { snap ->
                 delay(350)
-                if (restoring) {
+                if (restoring && snap == lastSnapshot) {
+                    // Ignore only the exact snapshot produced by undo/redo.
                     restoring = false
                 } else if (snap != lastSnapshot) {
+                    // Preserve a real edit even if it arrives during the restore debounce.
+                    restoring = false
                     undoStack.add(lastSnapshot)
                     if (undoStack.size > 30) undoStack.removeAt(0)
                     redoStack.clear()
