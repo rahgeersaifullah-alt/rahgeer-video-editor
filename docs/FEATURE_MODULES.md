@@ -97,5 +97,5 @@ A feature is considered complete only when its implementation, UI connection, ed
 - The source clip's original audio is intentionally omitted for a reversed clip; music and voice-over tracks remain separate and continue through the normal export composition.
 - Reverse state is stored in the project JSON. Subtitle cue positions, fade direction, keyframe endpoints, and freeze-frame position are mirrored for the reversed timeline.
 - Reverse processing is chunked to reduce peak memory use and limited to 30 seconds per clip; longer clips must be trimmed or split first.
-- The editor preview remains in forward direction until export; the final exported video contains the reversed clip.
+- When reverse is enabled, a cached reversed preview is generated asynchronously and loaded into ExoPlayer; the final export reuses the same cached reverse intermediate.
 - `ReverseVideoTest.kt` covers segment partitioning and FFmpeg command construction.
