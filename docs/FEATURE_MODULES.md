@@ -83,3 +83,10 @@ A feature is considered complete only when its implementation, UI connection, ed
 - It also owns cleanup of stale silence WAV files from interrupted exports.
 - `Actions.kt` retains export composition orchestration and calls the extracted helpers without changing timing or naming behavior.
 - `ExportAudioTracksTest.kt` validates the WAV container header, sample format, payload size, and duration clamping.
+
+
+## Phase 11 — Interface isolation
+- Moved the complete Compose editor presentation source into `interface/EditorInterface.kt` without changing its package or composable declarations.
+- Added `docs/INTERFACE_CHANGE_CONTRACT.md` as the dedicated interface-only design/change guide.
+- Feature logic, data models, project persistence, timeline mapping, and export behavior remain in their existing feature modules.
+- This is a source-boundary refactor only; no runtime feature behavior or visual layout is intentionally changed.
