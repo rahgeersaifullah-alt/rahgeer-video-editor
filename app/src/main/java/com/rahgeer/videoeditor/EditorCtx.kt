@@ -207,16 +207,38 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
 
     fun applyPreview(c: Clip?) {
         try {
-            val effects: List<Effect> = if (c == null) {
-                emptyList()
-            } else {
-                geometryEffects(c) +
-                    (if (c.keyframeEnabled) listOf(keyframeEffect(c)) else emptyList()) +
-                    colorEffects(c) + freezeFrameEffects(context, c)
+            val effects = mutableListOf<Effect>()
+            if (c != null) {
+                effects.addAll(geometryEffects(c))
+                if (c.motionIdx != 0) effects.add(motionEffect(c.motionIdx, c.trimmedMs))
+                if (c.keyframeEnabled) effects.add(keyframeEffect(c))
+                effects.addAll(colorEffects(c))
+                effects.addAll(overlayEffects(context, c, watermark))
+                effects.addAll(freezeFrameEffects(context, c))
+
+                val transition = transitionEnvelope(
+                    transitionIdx = transitionIdx,
+                    fadeInMs = fadeMs[c.fadeInIdx],
+                    fadeOutMs = fadeMs[c.fadeOutIdx],
+                    fadeWhite = c.fadeWhite,
+                    opacity = c.opacity
+                )
+                if (transition.fadeInMs > 0 || transition.fadeOutMs > 0 || transition.opacity < 1f) {
+                    effects.add(
+                        fadeMatrixEffect(
+                            transition.fadeInMs,
+                            transition.fadeOutMs,
+                            transition.white,
+                            transition.opacity,
+                            c.trimmedMs
+                        )
+                    )
+                }
             }
             exoPlayer.setVideoEffects(effects)
+            exoPlayer.volume = if (muteAll) 0f else (c?.volume ?: 1f).coerceIn(0f, 1f)
         } catch (e: Exception) {
-            // پریویو کا اثر نہ لگ سکا، ایکسپورٹ پر کوئی اثر نہیں
+            // اگر پریویو کا کوئی اثر دستیاب نہ ہو تو ایڈیٹنگ اور ایکسپورٹ جاری رہیں۔
         }
     }
 
