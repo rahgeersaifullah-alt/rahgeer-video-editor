@@ -127,16 +127,17 @@ fun EditorScreen() {
                                     Modifier.width(if (ed.interfaceCompact) 232.dp else 260.dp).fillMaxHeight()
                                 )
                             }
+                            // Keep the timeline as its own dedicated lower workspace,
+                            // matching the supplied reference. Tool settings are opened
+                            // from the left rail / radial menu rather than being stacked
+                            // underneath the timeline and stealing its visible height.
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
-                                    .verticalScroll(rememberScrollState())
                                     .background(Color(0xFF0E0B26))
                             ) {
                                 TimelineArea(ed)
-                                ToolPanel(ed)
-                                TickerPanel(ed)
                             }
                         }
                     }
