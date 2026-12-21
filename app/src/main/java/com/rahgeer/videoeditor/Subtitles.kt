@@ -20,7 +20,15 @@ private fun parseSrtTime(value: String): Long? {
     val sec = match.groupValues[3].toLongOrNull() ?: return null
     val millis = match.groupValues[4].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
     if (m > 59 || sec > 59) return null
-    return ((h * 3600L + m * 60L + sec) * 1000L) + millis
+    return try {
+        val totalSeconds = Math.addExact(
+            Math.addExact(Math.multiplyExact(h, 3600L), Math.multiplyExact(m, 60L)),
+            sec
+        )
+        Math.addExact(Math.multiplyExact(totalSeconds, 1000L), millis)
+    } catch (_: ArithmeticException) {
+        null
+    }
 }
 
 internal fun parseSrt(content: String): List<SubtitleCue> {
@@ -48,6 +56,7 @@ internal fun EditorCtx.onSubtitlePicked(uri: Uri?) {
         toast("پہلے ویڈیو کلپ منتخب کریں")
         return
     }
+    val sourceUri = clips[index].uri
     scope.launch {
         val parsed = withContext(Dispatchers.IO) {
             try {
@@ -57,12 +66,17 @@ internal fun EditorCtx.onSubtitlePicked(uri: Uri?) {
                 emptyList()
             }
         }
-        if (index !in clips.indices) return@launch
+        if (index !in clips.indices || clips[index].uri != sourceUri) {
+            toast("ویڈیو تبدیل ہو گئی؛ سب ٹائٹل دوبارہ درآمد کریں")
+            return@launch
+        }
         if (parsed.isEmpty()) {
             toast("درست SRT فائل نہیں ملی؛ فائل کا فارمیٹ چیک کریں")
             return@launch
         }
-        val duration = clips[index].trimmedMs
+        // Subtitle cues are rendered on the exported timeline, which is shorter/longer
+        // than source time when the clip playback speed is not 1x.
+        val duration = clips[index].outDur
         val valid = parsed.filter { it.startMs < duration && it.endMs > 0L }
             .map { it.copy(startMs = it.startMs.coerceAtLeast(0L), endMs = it.endMs.coerceAtMost(duration)) }
             .filter { it.endMs > it.startMs }
