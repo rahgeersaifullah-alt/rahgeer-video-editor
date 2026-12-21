@@ -55,3 +55,8 @@ A feature is considered complete only when its implementation, UI connection, ed
 - `Transitions.kt` resolves transition selection, fade durations, white/black fade mode, and opacity into a small immutable envelope.
 - Export effect construction consumes that envelope without changing the existing editor controls.
 - `TransitionEnvelopeTest.kt` covers black/white transitions, fast fades, fade precedence, and invalid opacity/durations.
+
+## Phase 6 — Video filters
+- `VideoFilters.kt` owns the Media3 effect construction for built-in looks, color filters, brightness, contrast, saturation, and blur.
+- `Fx.kt` continues to compose filter effects with geometry, overlays, keyframes, and export effects.
+- The function signature remains unchanged, so preview and export call sites continue using the same clip settings.
