@@ -800,7 +800,12 @@ internal fun ColumnScope.ToolBar(ed: EditorCtx) {
                     tool = tool,
                     active = activeTool == canonical,
                     modifier = Modifier.weight(1f)
-                ) { onToolClick(tool) }
+                ) {
+                    // Use the canonical Urdu tool key directly. The panel's when-branches
+                    // are keyed by these labels; passing the English toolbar label left
+                    // the selected button with no matching controls.
+                    activeTool = canonical
+                }
             }
         }
     }

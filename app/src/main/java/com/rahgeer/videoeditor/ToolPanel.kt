@@ -74,7 +74,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                 }
 
                 val clipRequiredTools = setOf(
-                    "کاٹیں", "ترجمہ", "سب ٹائٹل فائل", "الٹا چلائیں", "رفتار", "گھمائیں",
+                    "کاٹیں", "تقسیم", "حذف", "ترجمہ", "سب ٹائٹل فائل", "الٹا چلائیں", "رفتار", "گھمائیں",
                     "کراپ", "فلٹرز", "ایفیکٹس", "فریمز اور بارڈر", "رنگ درست کریں",
                     "روشنی / کنٹراسٹ", "بلر", "شفافیت / بلینڈ", "آواز کی سطح", "ایکولائزر",
                     "شور ہٹائیں", "فیڈ اِن / آؤٹ", "موشن ایفیکٹ", "کی فریم", "فریز فریم",
@@ -169,6 +169,32 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                 }
                             }
                         }
+                    }
+
+                    "تقسیم" -> if (cur != null) {
+                        Text(
+                            "سفید پلے ہیڈ کو کلپ کے درمیان مطلوبہ مقام پر رکھیں، پھر Split دبائیں۔ دونوں حصے الگ کلپس بن جائیں گے۔",
+                            color = TextDim,
+                            fontSize = 12.sp
+                        )
+                        Button(
+                            onClick = { splitAtPlayhead() },
+                            enabled = clips.isNotEmpty() && exportState == 0,
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                        ) { Text("✂️ پلے ہیڈ پر کلپ تقسیم کریں", color = TextMain) }
+                    }
+
+                    "حذف" -> if (cur != null) {
+                        Text(
+                            "منتخب ویڈیو کلپ کو ٹائم لائن اور ایکسپورٹ سے ہٹائیں۔",
+                            color = TextDim,
+                            fontSize = 12.sp
+                        )
+                        Button(
+                            onClick = { deleteSelected() },
+                            enabled = selected in clips.indices && exportState == 0,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))
+                        ) { Text("🗑️ منتخب کلپ حذف کریں", color = TextMain) }
                     }
 
                     "کاٹیں" -> if (cur != null) {
