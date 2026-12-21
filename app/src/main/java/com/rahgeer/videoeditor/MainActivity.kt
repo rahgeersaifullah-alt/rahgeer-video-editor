@@ -111,7 +111,13 @@ fun EditorScreen() {
                                     .weight(1.45f)
                                     .fillMaxWidth()
                             ) {
-                                PreviewArea(ed)
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                ) {
+                                    PreviewArea(ed)
+                                }
                                 RadialToolMenu(
                                     ed,
                                     Modifier.width(if (ed.interfaceCompact) 232.dp else 260.dp).fillMaxHeight()
