@@ -1,0 +1,35 @@
+# Rahgeer Video Editor — Feature Module Boundaries
+
+This file is the incremental refactoring plan. Existing working code is preserved; features are extracted one at a time and validated before the next extraction.
+
+## Rules
+1. One feature owns its implementation in a focused Kotlin source file (or a small, named group of files when UI and engine responsibilities differ).
+2. UI files should dispatch user actions; parsing, timing, media processing, storage, and export logic belong to feature files.
+3. Shared state stays in EditorCtx only when multiple features genuinely need it. Feature-specific algorithms must not be placed in EditorUi.kt or ToolPanel.kt.
+4. Keep the current package and public/internal function signatures stable during extraction to avoid breaking callers.
+5. Add or retain unit tests beside each extracted feature. Run `testDebugUnitTest` and `assembleDebug` for every phase.
+6. Work on a dedicated feature branch. Do not replace or rewrite the whole app for a single feature.
+7. Merge a phase only after its build is green and its diff has been reviewed.
+
+## Feature ownership map
+
+| Feature | Target file(s) | Current phase |
+| --- | --- | --- |
+| Subtitle parsing, cue model, cue timing and import | `Subtitles.kt` | Phase 1: cue-shift helper extracted from ToolPanel.kt |
+| Video cutting and splitting | `VideoCut.kt` | Planned |
+| Timeline mapping and playback timing | `TimelineMapping.kt` | Planned |
+| Transitions | `Transitions.kt` | Planned |
+| Audio tracks, voice-over and sound effects | `AudioEditor.kt` | Planned |
+| Video filters and color adjustments | `VideoFilters.kt` | Planned |
+| Text, captions, stickers and overlays | `TextOverlay.kt` | Planned |
+| Export pipeline and export settings | `VideoExport.kt` | Planned |
+| Project persistence and recovery | `ProjectStorage.kt` | Planned |
+
+## Phase 1 — Subtitles
+- `SubtitleCue`, SRT parsing, subtitle import and cue shifting are owned by `Subtitles.kt`.
+- `ToolPanel.kt` remains responsible for rendering subtitle controls only.
+- `SrtParserTest.kt` and `SubtitleCueShiftTest.kt` protect parsing and timing behavior.
+- No unrelated editor features are changed in this phase.
+
+## Completion policy
+A feature is considered complete only when its implementation, UI connection, edge-case tests, and device/build validation are complete. A green APK build alone does not prove every feature works on every device.
