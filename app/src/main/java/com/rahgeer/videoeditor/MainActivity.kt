@@ -57,6 +57,10 @@ fun EditorScreen() {
     ed.picker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris -> ed.onVideosPicked(uris) }
+    ed.videoOverlayPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri -> ed.onVideoOverlayPicked(uri) }
+
     ed.imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> ed.onImagePicked(uri) }
