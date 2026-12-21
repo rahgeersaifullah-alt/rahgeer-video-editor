@@ -118,7 +118,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                     AssistChip(
                                         onClick = {
                                             if (tool.ready) onToolClick(tool)
-                                            else toast("${tool.label}: یہ سہولت ابھی مکمل فعال نہیں")
+                                            else toast(tool.hint.ifBlank { "${tool.label}: یہ سہولت ابھی مکمل فعال نہیں" })
                                         },
                                         enabled = true,
                                         label = {
