@@ -71,15 +71,24 @@ internal fun loadClip(context: Context, uri: Uri): Clip? {
             w = h
             h = t
         }
+        if (dur <= 0L) return null
         val thumbs = ArrayList<ImageBitmap>()
         for (k in 0 until 5) {
             val tUs = dur * 1000L * (2 * k + 1) / 10L
             val fr = r.getFrameAtTime(tUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: continue
-            val tw = 160
-            val th = (tw * fr.height / fr.width.toFloat()).toInt().coerceAtLeast(1)
-            thumbs.add(Bitmap.createScaledBitmap(fr, tw, th, true).asImageBitmap())
+            var keepOriginal = false
+            try {
+                val tw = 160
+                val th = (tw * fr.height / fr.width.toFloat()).toInt().coerceAtLeast(1)
+                val scaled = Bitmap.createScaledBitmap(fr, tw, th, true)
+                thumbs.add(scaled.asImageBitmap())
+                // createScaledBitmap may return the source itself when dimensions match.
+                keepOriginal = scaled === fr
+            } finally {
+                if (!keepOriginal && !fr.isRecycled) fr.recycle()
+            }
         }
-        if (dur <= 0L) null else Clip(uri, dur, w, h, thumbs)
+        Clip(uri, dur, w, h, thumbs)
     } catch (e: Exception) {
         null
     } finally {
@@ -154,13 +163,21 @@ internal fun loadBitmap(context: Context, uri: Uri, maxSide: Int): Bitmap? {
         val original = context.contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it)
         } ?: return null
-        val s = maxSide.toFloat() / maxOf(original.width, original.height)
-        Bitmap.createScaledBitmap(
-            original,
-            (original.width * s).toInt().coerceAtLeast(1),
-            (original.height * s).toInt().coerceAtLeast(1),
-            true
-        )
+        try {
+            // Never upscale small overlays; keep preview/export memory bounded.
+            val s = minOf(1f, maxSide.coerceAtLeast(1).toFloat() / maxOf(original.width, original.height))
+            val scaled = Bitmap.createScaledBitmap(
+                original,
+                (original.width * s).toInt().coerceAtLeast(1),
+                (original.height * s).toInt().coerceAtLeast(1),
+                true
+            )
+            if (scaled !== original && !original.isRecycled) original.recycle()
+            scaled
+        } catch (e: Exception) {
+            if (!original.isRecycled) original.recycle()
+            throw e
+        }
     } catch (e: Exception) {
         null
     }

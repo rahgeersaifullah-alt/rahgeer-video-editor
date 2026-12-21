@@ -73,7 +73,29 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                     )
                 }
 
-                when (activeTool) {
+                val clipRequiredTools = setOf(
+                    "کاٹیں", "ترجمہ", "سب ٹائٹل فائل", "الٹا چلائیں", "رفتار", "گھمائیں",
+                    "کراپ", "فلٹرز", "ایفیکٹس", "فریمز اور بارڈر", "رنگ درست کریں",
+                    "روشنی / کنٹراسٹ", "بلر", "شفافیت / بلینڈ", "آواز کی سطح", "ایکولائزر",
+                    "شور ہٹائیں", "فیڈ اِن / آؤٹ", "موشن ایفیکٹ", "کی فریم", "فریز فریم",
+                    "فلم گرین", "ٹیکسٹ اینیمیشن", "ٹیکسٹ ٹیمپلیٹس", "ٹیکسٹ شامل کریں",
+                    "ٹیکسٹ رنگ", "اردو فونٹس", "اسٹیکرز", "ایموجی", "شکلیں",
+                    "تصویر اوورلے", "وائس چینجر", "اسٹیبلائزر", "GIF", "اسپلٹ اسکرین",
+                    "پکچر اِن پکچر", "بیک گراؤنڈ تبدیلی", "گرین اسکرین"
+                )
+                if (cur == null && activeTool in clipRequiredTools) {
+                    Text(
+                        "یہ ٹول استعمال کرنے کے لیے پہلے Media سے کم از کم ایک ویڈیو شامل کریں۔",
+                        color = TextDim,
+                        fontSize = 12.sp
+                    )
+                    Button(
+                        onClick = { pickVideos() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                    ) {
+                        Text("▣  ویڈیو منتخب کریں", color = TextMain)
+                    }
+                } else when (activeTool) {
                     "تمام ٹولز" -> {
                         Text(
                             "تمام ایڈیٹنگ ٹولز — دستیاب ٹول منتخب کریں",
@@ -96,7 +118,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                                     AssistChip(
                                         onClick = {
                                             if (tool.ready) onToolClick(tool)
-                                            else toast("${tool.label}: یہ سہولت ابھی مکمل فعال نہیں")
+                                            else toast(tool.hint.ifBlank { "${tool.label}: یہ سہولت ابھی مکمل فعال نہیں" })
                                         },
                                         enabled = true,
                                         label = {
