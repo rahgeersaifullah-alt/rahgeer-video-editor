@@ -1,5 +1,7 @@
 package com.rahgeer.videoeditor
 
+import kotlin.math.roundToLong
+
 /** Result of splitting one edited clip into two adjacent clips. */
 internal data class ClipSplitResult(val first: Clip, val second: Clip)
 
@@ -13,7 +15,7 @@ internal fun splitClipFractions(
 ): Pair<Float, Float>? {
     if (durationMs <= 0L || !startFrac.isFinite() || !endFrac.isFinite()) return null
     if (startFrac < 0f || endFrac > 1f || endFrac <= startFrac) return null
-    val trimmedDuration = ((endFrac - startFrac) * durationMs).toLong()
+    val trimmedDuration = ((endFrac.toDouble() - startFrac.toDouble()) * durationMs.toDouble()).roundToLong()
     val minSide = minimumSideMs.coerceAtLeast(1L)
     if (trimmedDuration < minSide * 2L) return null
     if (localPositionMs < minSide || localPositionMs > trimmedDuration - minSide) return null
