@@ -31,6 +31,10 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
     var editingCueText by remember { mutableStateOf("") }
     var gifBusy by remember { mutableStateOf(false) }
     var stabilizerBusy by remember { mutableStateOf(false) }
+    var chromaBusy by remember { mutableStateOf(false) }
+    var chromaKeyColor by remember { mutableStateOf("0x00FF00") }
+    var chromaBackground by remember { mutableStateOf("0x101020") }
+    var chromaSimilarity by remember { mutableStateOf(0.25f) }
     LaunchedEffect(selected) {
         editingCueIndex = -1
         editingCueText = ""
@@ -861,6 +865,63 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                             colors = ButtonDefaults.buttonColors(containerColor = Accent)
                         ) {
                             Text(if (gifBusy) "GIF بن رہی ہے..." else "🎬 GIF بنائیں", color = TextMain)
+                        }
+                    }
+
+                    "گرین اسکرین" -> if (cur != null) {
+                        Text(
+                            "ویڈیو میں سبز یا نیلا رنگ شفاف کرکے اپنی پسند کا سادہ پس منظر لگائیں۔ صاف نتیجے کے لیے موضوع کے کناروں پر مناسب روشنی رکھیں۔",
+                            color = TextDim,
+                            fontSize = 11.sp
+                        )
+                        Text("ہٹانے والا رنگ", color = Gold, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AssistChip(onClick = { chromaKeyColor = "0x00FF00" }, label = { Text("سبز") })
+                            AssistChip(onClick = { chromaKeyColor = "0x0000FF" }, label = { Text("نیلا") })
+                        }
+                        Text("نیا پس منظر", color = Gold, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(
+                                "0x101020" to "ڈارک",
+                                "0xFFFFFF" to "سفید",
+                                "0x2563EB" to "نیلا",
+                                "0x16A34A" to "سبز",
+                                "0xF59E0B" to "سنہری"
+                            ).forEach { (value, label) ->
+                                AssistChip(
+                                    onClick = { chromaBackground = value },
+                                    label = { Text(label) }
+                                )
+                            }
+                        }
+                        Text("رنگ ہٹانے کی حساسیت: ${(chromaSimilarity * 100).toInt()}%", color = TextMain, fontSize = 11.sp)
+                        Slider(
+                            value = chromaSimilarity,
+                            onValueChange = { chromaSimilarity = it },
+                            valueRange = 0.08f..0.55f
+                        )
+                        Button(
+                            onClick = {
+                                if (!chromaBusy) {
+                                    chromaBusy = true
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) {
+                                            applyChromaKey(context, cur, chromaKeyColor, chromaBackground, chromaSimilarity)
+                                        }
+                                        chromaBusy = false
+                                        if (result != null) {
+                                            updateClip(result)
+                                            toast("گرین اسکرین مکمل؛ نئی ویڈیو کلپ تیار ہے")
+                                        } else {
+                                            toast("گرین اسکرین پروسیس نہیں ہو سکی؛ ویڈیو اور اسٹوریج چیک کریں")
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !chromaBusy,
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                        ) {
+                            Text(if (chromaBusy) "ویڈیو پروسیس ہو رہی ہے..." else "🟩 گرین اسکرین لگائیں", color = TextMain)
                         }
                     }
 
