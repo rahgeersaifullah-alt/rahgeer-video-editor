@@ -550,16 +550,23 @@ internal fun exportVideoEffects(
     list.addAll(overlayEffects(context, c, watermark))
     list.addAll(freezeFrameEffects(context, c))
 
-    val trMs = when (transitionIdx) {
-        1, 2 -> 600
-        3 -> 300
-        else -> 0
-    }
-    val inMs = maxOf(fadeMs[c.fadeInIdx], trMs)
-    val outMs = maxOf(fadeMs[c.fadeOutIdx], trMs)
-    val white = c.fadeWhite || transitionIdx == 2
-    if (inMs > 0 || outMs > 0 || c.opacity < 1f) {
-        list.add(fadeMatrixEffect(inMs, outMs, white, c.opacity, c.trimmedMs))
+    val transition = transitionEnvelope(
+        transitionIdx = transitionIdx,
+        fadeInMs = fadeMs[c.fadeInIdx],
+        fadeOutMs = fadeMs[c.fadeOutIdx],
+        fadeWhite = c.fadeWhite,
+        opacity = c.opacity
+    )
+    if (transition.fadeInMs > 0 || transition.fadeOutMs > 0 || transition.opacity < 1f) {
+        list.add(
+            fadeMatrixEffect(
+                transition.fadeInMs,
+                transition.fadeOutMs,
+                transition.white,
+                transition.opacity,
+                c.trimmedMs
+            )
+        )
     }
 
     if (c.speed != 1f) list.add(SpeedChangeEffect(c.speed))
