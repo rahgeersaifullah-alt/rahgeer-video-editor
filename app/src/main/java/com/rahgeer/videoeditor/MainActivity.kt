@@ -98,7 +98,7 @@ fun EditorScreen() {
                     ) {
                         // Reference layout: fixed tool rail, preview + radial hub above,
                         // and a full-width multi-track timeline beneath both work areas.
-                        EditorSideRail(ed, Modifier.width(84.dp).fillMaxHeight())
+                        EditorSideRail(ed, Modifier.width(if (ed.interfaceCompact) 68.dp else 84.dp).fillMaxHeight())
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -117,7 +117,7 @@ fun EditorScreen() {
                                     PreviewArea(ed)
                                     TransportBar(ed)
                                 }
-                                RadialToolMenu(ed, Modifier.width(280.dp).fillMaxHeight())
+                                RadialToolMenu(ed, Modifier.width(if (ed.interfaceCompact) 240.dp else 280.dp).fillMaxHeight())
                             }
                             Column(
                                 modifier = Modifier
