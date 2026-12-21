@@ -812,6 +812,7 @@ internal fun EditorSideRail(ed: EditorCtx, modifier: Modifier = Modifier) {
         Column(
             modifier = modifier
                 .background(Color(0xFF111723))
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 4.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -835,8 +836,8 @@ internal fun EditorSideRail(ed: EditorCtx, modifier: Modifier = Modifier) {
                     else -> activeTool == "تمام ٹولز"
                 }
                 Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f)
-                        .heightIn(min = 38.dp, max = 68.dp)
+                    modifier = Modifier.fillMaxWidth()
+                        .height(44.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .then(if (selectedRail) Modifier.background(NeonBrush) else Modifier.background(Color(0xFF202838)))
                         .clickable {
