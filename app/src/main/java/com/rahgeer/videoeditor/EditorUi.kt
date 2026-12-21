@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -277,6 +278,14 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                                 }
                             }
                         }
+                        previewClip?.drawing?.let { drawingBitmap ->
+                            Image(
+                                bitmap = drawingBitmap.asImageBitmap(),
+                                contentDescription = "ویڈیو پر ڈرائنگ",
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         previewOverlayBitmap?.let { bitmap ->
                             val imageAlignment = when (previewClip?.imagePos) {
                                 0 -> Alignment.TopEnd
@@ -291,17 +300,10 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .align(imageAlignment)
-                                    .width(frameWidth * 0.34f)
+                                    .width(frameWidth * (0.34f * (previewClip?.overlayScale ?: 1f).coerceIn(0.2f, 2.5f)))
+                                    .alpha((previewClip?.overlayOpacity ?: 1f).coerceIn(0f, 1f))
                                     .aspectRatio(bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1))
                                     .padding(10.dp)
-                            )
-                        }
-                        previewClip?.drawing?.let { drawingBitmap ->
-                            Image(
-                                bitmap = drawingBitmap.asImageBitmap(),
-                                contentDescription = "ویڈیو پر ڈرائنگ",
-                                contentScale = ContentScale.FillBounds,
-                                modifier = Modifier.fillMaxSize()
                             )
                         }
                         val previewSubtitle = previewClip?.let { clip ->
