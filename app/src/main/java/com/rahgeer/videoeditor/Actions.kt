@@ -361,7 +361,7 @@ private fun EditorCtx.startExportPrepared(audioOnly: Boolean, exportClips: List<
     }
     val soundEffect = soundEffectUri
     if (!audioOnly && soundEffect != null) {
-        val totalVideoDuration = clips.sumOf { it.outDur }
+        val totalVideoDuration = exportClips.sumOf { it.outDur }
         val effectOffset = mapTimelinePositionToOutputTime(exportClips, soundEffectOffsetMs).coerceIn(0L, totalVideoDuration)
         val sourceEffectDuration = audioDurationMs(context, soundEffect)
         val effectDuration = if (sourceEffectDuration > 0L) {
