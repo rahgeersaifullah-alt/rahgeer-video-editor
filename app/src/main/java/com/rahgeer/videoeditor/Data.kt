@@ -20,6 +20,30 @@ internal val Gold = Color(0xFFFFC107)
 internal val TextMain = Color(0xFFFFFFFF)
 internal val TextDim = Color(0xFFB8B3D6)
 
+internal fun freezeFrameSourceTime(
+    startFrac: Float,
+    endFrac: Float,
+    durationMs: Long,
+    localTimelineMs: Long
+): Long {
+    val sourceDuration = durationMs.coerceAtLeast(1L)
+    val startMs = (startFrac.coerceIn(0f, 1f) * sourceDuration).toLong()
+        .coerceIn(0L, sourceDuration - 1L)
+    val endMs = (endFrac.coerceIn(startFrac.coerceIn(0f, 1f), 1f) * sourceDuration).toLong()
+        .coerceIn(startMs + 1L, sourceDuration)
+    return (startMs + localTimelineMs.coerceAtLeast(0L)).coerceIn(startMs, endMs - 1L)
+}
+
+internal fun freezeFrameDurationWithinClip(
+    trimmedDurationMs: Long,
+    localTimelineMs: Long,
+    requestedDurationMs: Long
+): Long {
+    val remaining = (trimmedDurationMs.coerceAtLeast(1L) - localTimelineMs.coerceAtLeast(0L))
+        .coerceAtLeast(1L)
+    return requestedDurationMs.coerceAtLeast(1L).coerceAtMost(remaining)
+}
+
 internal val speedNames = listOf("0.5x", "0.75x", "1x", "1.5x", "2x", "3x")
 internal val speedValues = listOf(0.5f, 0.75f, 1f, 1.5f, 2f, 3f)
 internal val cropNames = listOf("اصل", "1:1", "16:9", "9:16", "4:3")
@@ -151,6 +175,8 @@ internal data class Clip(
     val startFrac: Float = 0f,
     val endFrac: Float = 1f,
     val speed: Float = 1f,
+    val reverse: Boolean = false,
+    val reversePreviewUri: Uri? = null,
     val rotation: Int = 0,
     val cropIdx: Int = 0,
     val filterIdx: Int = 0,
@@ -158,6 +184,7 @@ internal data class Clip(
     val brightness: Float = 0f,
     val contrast: Float = 0f,
     val saturation: Float = 0f,
+    val blurSigma: Float = 0f,
     val pitchIdx: Int = 1,
     val volume: Float = 1f,
     val eqIdx: Int = 0,
@@ -167,6 +194,11 @@ internal data class Clip(
     val fadeWhite: Boolean = false,
     val opacity: Float = 1f,
     val motionIdx: Int = 0,
+    val keyframeEnabled: Boolean = false,
+    val keyframeStartScale: Float = 1f,
+    val keyframeEndScale: Float = 1.2f,
+    val keyframeStartX: Float = 0f,
+    val keyframeEndX: Float = 0f,
     val grain: Boolean = false,
     val text: String = "",
     val textPos: Int = 2,
@@ -181,10 +213,34 @@ internal data class Clip(
     val frameIdx: Int = 0,
     val drawing: Bitmap? = null,
     val overlayUri: Uri? = null,
-    val imagePos: Int = 3
+    val imagePos: Int = 3,
+    val overlayScale: Float = 1f,
+    val overlayOpacity: Float = 1f,
+    val subtitles: List<SubtitleCue> = emptyList(),
+    val freezeFrameUri: Uri? = null,
+    val freezeFrameAtMs: Long = 0L,
+    val freezeFrameDurationMs: Long = 1000L
 ) {
     val trimmedMs: Long get() = ((endFrac - startFrac) * durationMs).toLong()
     val outDur: Long get() = (trimmedMs / speed).toLong()
+}
+
+internal fun previewAspectRatio(width: Int, height: Int, rotation: Int, cropIdx: Int): Float {
+    val sourceRatio = if (width > 0 && height > 0) {
+        width.toFloat() / height.toFloat()
+    } else {
+        16f / 9f
+    }
+    val normalizedRotation = ((rotation % 360) + 360) % 360
+    val rotatedRatio = if (normalizedRotation == 90 || normalizedRotation == 270) {
+        1f / sourceRatio
+    } else {
+        sourceRatio
+    }
+    return cropRatios.getOrNull(cropIdx)
+        ?.takeIf { it.isFinite() && it > 0f }
+        ?: rotatedRatio.takeIf { it.isFinite() && it > 0f }
+        ?: (16f / 9f)
 }
 
 internal data class Tool(
@@ -211,11 +267,11 @@ internal val categories = listOf(
         Tool("⚡", "رفتار", true),
         Tool("📐", "سائز / ریشو", true),
         Tool("🎚️", "شفافیت / بلینڈ", true),
-        Tool("⏪", "الٹا چلائیں"),
-        Tool("❄️", "فریز فریم"),
+        Tool("⏪", "الٹا چلائیں", true, "ریورس حتمی ایکسپورٹ میں لگتا ہے؛ پہلے کلپ کو 30 سیکنڈ یا کم رکھیں"),
+        Tool("❄️", "فریز فریم", true, "پلے ہیڈ کی موجودہ جگہ کا فریم محفوظ کرکے منتخب مدت تک ویڈیو کو روکیں"),
         Tool("🪟", "اسپلٹ اسکرین"),
         Tool("🖼️", "پکچر اِن پکچر"),
-        Tool("🔑", "کی فریم"),
+        Tool("🔑", "کی فریم", true, "کلپ کے آغاز اور اختتام پر زوم اور افقی حرکت کے کی فریم مقرر کریں"),
         Tool("📹", "اسٹیبلائزر")
     )),
     Category("🎵", "آڈیو", listOf(
@@ -227,8 +283,8 @@ internal val categories = listOf(
         Tool("🗣️", "وائس چینجر", true),
         Tool("🔕", "خاموش کریں", true),
         Tool("🎼", "آڈیو الگ کریں", true),
-        Tool("🔊", "ساؤنڈ ایفیکٹس"),
-        Tool("🎤", "وائس اوور")
+        Tool("🔊", "ساؤنڈ ایفیکٹس", true),
+        Tool("🎤", "وائس اوور", true)
     )),
     Category("🔤", "ٹیکسٹ", listOf(
         Tool("🔤", "ٹیکسٹ شامل کریں", true),
@@ -238,7 +294,7 @@ internal val categories = listOf(
         Tool("📋", "ٹیکسٹ ٹیمپلیٹس", true),
         Tool("📰", "نیوز ٹکر", true),
         Tool("💬", "خودکار کیپشنز"),
-        Tool("📄", "سب ٹائٹل فائل"),
+        Tool("📄", "سب ٹائٹل فائل", true),
         Tool("🌐", "ترجمہ")
     )),
     Category("🪄", "ایفیکٹس", listOf(
@@ -250,7 +306,7 @@ internal val categories = listOf(
         Tool("💨", "موشن ایفیکٹ", true),
         Tool("🎞️", "فلم گرین", true),
         Tool("🖼️", "فریمز اور بارڈر", true),
-        Tool("🌫️", "بلر"),
+        Tool("🌫️", "بلر", true),
         Tool("🏞️", "بیک گراؤنڈ تبدیلی"),
         Tool("🟩", "گرین اسکرین")
     )),
