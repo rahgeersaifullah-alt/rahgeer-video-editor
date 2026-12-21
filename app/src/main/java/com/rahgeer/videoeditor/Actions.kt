@@ -678,16 +678,29 @@ internal fun EditorCtx.isActive(tool: Tool): Boolean {
 
 internal fun EditorCtx.onVideosPicked(uris: List<Uri>) {
     if (uris.isEmpty()) return
+    if (loading) {
+        toast("ویڈیوز پہلے سے لوڈ ہو رہی ہیں؛ مکمل ہونے کے بعد دوبارہ کوشش کریں")
+        return
+    }
     persistUris(context, uris)
     scope.launch {
         loading = true
-        val loaded = withContext(Dispatchers.IO) {
-            uris.mapNotNull { loadClip(context, it) }
+        try {
+            val loaded = withContext(Dispatchers.IO) {
+                uris.mapNotNull { loadClip(context, it) }
+            }
+            if (loaded.isNotEmpty()) {
+                clips.addAll(loaded)
+                rebuild(playheadMs)
+            } else {
+                toast("منتخب فائلوں میں قابلِ استعمال ویڈیو نہیں ملی")
+            }
+            if (loaded.size < uris.size) toast("کچھ ویڈیوز لوڈ نہیں ہو سکیں")
+        } catch (e: Exception) {
+            toast("ویڈیوز لوڈ نہیں ہو سکیں؛ فائل کی رسائی اور دستیاب میموری چیک کریں")
+        } finally {
+            loading = false
         }
-        clips.addAll(loaded)
-        rebuild(playheadMs)
-        if (loaded.size < uris.size) toast("کچھ ویڈیوز لوڈ نہیں ہو سکیں")
-        loading = false
     }
 }
 
