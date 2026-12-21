@@ -276,6 +276,30 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         }
                     }
 
+                    "الٹا چلائیں" -> if (cur != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("ویڈیو الٹی چلائیں", color = TextMain, fontSize = 13.sp)
+                                Text(
+                                    "ریورس حتمی ایکسپورٹ میں لگے گا؛ 30 سیکنڈ تک فی کلپ۔ اصل کلپ کی آواز شامل نہیں ہوگی۔",
+                                    color = TextDim,
+                                    fontSize = 10.sp
+                                )
+                            }
+                            Switch(
+                                checked = cur.reverse,
+                                onCheckedChange = { enabled ->
+                                    setReverseSelected(enabled)
+                                    toast(if (enabled) "ریورس ایکسپورٹ کے لیے آن" else "ریورس بند")
+                                }
+                            )
+                        }
+                    }
+
                     "رفتار" -> if (cur != null) {
                         ChipRow(speedNames, speedValues.indexOf(cur.speed).coerceAtLeast(0)) {
                             updateClip(cur.copy(speed = speedValues[it]))

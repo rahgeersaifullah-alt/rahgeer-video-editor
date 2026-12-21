@@ -236,32 +236,76 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
         toast("ایک ایکسپورٹ پہلے سے جاری ہے، مکمل ہونے کا انتظار کریں")
         return
     }
-    if (clips.any { it.trimmedMs <= 0L || it.outDur <= 0L }) {
-        toast("ایک یا زیادہ کلپس کی مدت درست نہیں، پہلے ٹائم لائن درست کریں")
-        return
-    }
-    // Remove only stale silence tracks left by an interrupted earlier export.
-    cleanupExportSilenceFiles(context)
     if (clips.isEmpty()) {
         toast("پہلے ویڈیو چنیں")
         return
     }
+    if (clips.any { it.trimmedMs <= 0L || it.outDur <= 0L }) {
+        toast("ایک یا زیادہ کلپس کی مدت درست نہیں، پہلے ٹائم لائن درست کریں")
+        return
+    }
+    cleanupExportSilenceFiles(context)
+    val snapshot = clips.toList()
+    if (!audioOnly && snapshot.any { it.reverse }) {
+        if (snapshot.any { it.reverse && it.trimmedMs > MAX_REVERSE_CLIP_MS }) {
+            toast("ریورس کے لیے پہلے کلپ کو 30 سیکنڈ یا اس سے کم کاٹیں")
+            return
+        }
+        exoPlayer.pause()
+        exportCancelled = false
+        exportProgress = 0f
+        exportMessage = "ریورس ویڈیو تیار ہو رہی ہے..."
+        exportState = 1
+        scope.launch {
+            val prepared = withContext(Dispatchers.IO) {
+                snapshot.map { clip -> if (clip.reverse) reverseClipForExport(context, clip) else clip }
+            }
+            if (exportCancelled) {
+                exportState = 0
+                exportMessage = "ایکسپورٹ منسوخ کر دیا گیا"
+                return@launch
+            }
+            if (prepared.any { it == null }) {
+                exportState = 3
+                exportMessage = "ریورس ویڈیو تیار نہیں ہو سکی۔ اصل ویڈیو، خالی اسٹوریج اور کلپ کی مدت چیک کریں۔"
+                return@launch
+            }
+            exportState = 0
+            startExportPrepared(audioOnly, prepared.filterNotNull())
+        }
+        return
+    }
+    startExportPrepared(audioOnly, snapshot)
+}
+
+private fun EditorCtx.startExportPrepared(audioOnly: Boolean, exportClips: List<Clip>) {
+    if (exportClips.any { it.trimmedMs <= 0L || it.outDur <= 0L }) {
+        exportState = 3
+        exportMessage = "ایک یا زیادہ کلپس کی مدت درست نہیں"
+        return
+    }
+    if (exportClips.isEmpty()) {
+        exportState = 3
+        exportMessage = "ایکسپورٹ کے لیے ویڈیو موجود نہیں"
+        return
+    }
+    cleanupExportSilenceFiles(context)
     exoPlayer.pause()
 
-    val (outW, outH) = outputSize(clips[0], resolution, aspectIdx)
+    val (outW, outH) = outputSize(exportClips[0], resolution, aspectIdx)
     val presentation = Presentation.createForWidthAndHeight(
         outW,
         outH,
         Presentation.LAYOUT_SCALE_TO_FIT
     )
 
-    val items = clips.map { c ->
+    val items = exportClips.map { c ->
         val builder = EditedMediaItem.Builder(mediaItemFor(c))
         if (audioOnly) {
             builder.setRemoveVideo(true)
             builder.setEffects(Effects(audioProcessors(c), emptyList()))
         } else {
-            if (muteAll) builder.setRemoveAudio(true)
+            if (muteAll || c.reverse) builder.setRemoveAudio(true)
             val videoFx = exportVideoEffects(context, c, presentation, watermark, transitionIdx).toMutableList()
             val tickerFx = tickerEffects(context, c)
             if (tickerFx.isNotEmpty()) {
@@ -275,8 +319,8 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     val sequences = mutableListOf(EditedMediaItemSequence(items))
     val music = musicUri
     if (!audioOnly && music != null) {
-        val totalOut = clips.sumOf { it.outDur }
-        val musicOffset = outputTimeAtTimelinePosition(musicOffsetMs).coerceIn(0L, totalOut)
+        val totalOut = exportClips.sumOf { it.outDur }
+        val musicOffset = mapTimelinePositionToOutputTime(exportClips, musicOffsetMs).coerceIn(0L, totalOut)
         val remainingOut = totalOut - musicOffset
         val sourceMusicDur = audioDurationMs(context, music)
         val musicDur = if (sourceMusicDur > 0L) minOf(sourceMusicDur, remainingOut) else remainingOut
@@ -317,8 +361,8 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     }
     val soundEffect = soundEffectUri
     if (!audioOnly && soundEffect != null) {
-        val totalVideoDuration = clips.sumOf { it.outDur }
-        val effectOffset = outputTimeAtTimelinePosition(soundEffectOffsetMs).coerceIn(0L, totalVideoDuration)
+        val totalVideoDuration = exportClips.sumOf { it.outDur }
+        val effectOffset = mapTimelinePositionToOutputTime(exportClips, soundEffectOffsetMs).coerceIn(0L, totalVideoDuration)
         val sourceEffectDuration = audioDurationMs(context, soundEffect)
         val effectDuration = if (sourceEffectDuration > 0L) {
             minOf(sourceEffectDuration, totalVideoDuration - effectOffset)
@@ -360,8 +404,8 @@ internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     }
     val voice = voiceoverUri
     if (!audioOnly && voice != null) {
-        val totalVideoDuration = clips.sumOf { it.outDur }
-        val voiceOffset = outputTimeAtTimelinePosition(voiceoverOffsetMs).coerceIn(0L, totalVideoDuration)
+        val totalVideoDuration = exportClips.sumOf { it.outDur }
+        val voiceOffset = mapTimelinePositionToOutputTime(exportClips, voiceoverOffsetMs).coerceIn(0L, totalVideoDuration)
         val remainingVoiceDuration = totalVideoDuration - voiceOffset
         val sourceVoiceDuration = audioDurationMs(context, voice)
         val voiceDur = if (sourceVoiceDuration > 0L) {
@@ -575,7 +619,7 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
         "اردو فونٹس", "ٹیکسٹ ٹیمپلیٹس", "ٹیکسٹ اینیمیشن", "اسٹیکرز", "ایموجی",
         "شکلیں", "تصویر اوورلے", "وائس چینجر", "آواز کی سطح", "ایکولائزر",
         "شور ہٹائیں", "فیڈ اِن / آؤٹ", "موشن ایفیکٹ", "فلم گرین",
-        "بلر", "شفافیت / بلینڈ", "کی فریم", "فریز فریم" -> {
+        "بلر", "شفافیت / بلینڈ", "کی فریم", "فریز فریم", "الٹا چلائیں" -> {
             if (needsClip) activeTool = action else toast("پہلے ویڈیو چنیں")
         }
         "ڈرائنگ" -> {

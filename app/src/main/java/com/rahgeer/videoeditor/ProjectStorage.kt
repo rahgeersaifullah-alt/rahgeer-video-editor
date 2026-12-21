@@ -14,6 +14,7 @@ internal fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObjec
     o.put("startFrac", c.startFrac.toDouble())
     o.put("endFrac", c.endFrac.toDouble())
     o.put("speed", c.speed.toDouble())
+    o.put("reverse", c.reverse)
     o.put("rotation", c.rotation)
     o.put("cropIdx", c.cropIdx)
     o.put("filterIdx", c.filterIdx)
@@ -103,6 +104,7 @@ internal fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
         startFrac = startFrac,
         endFrac = if (endFrac > startFrac) endFrac else 1f.coerceAtMost(startFrac + 0.001f),
         speed = restoredSpeed,
+        reverse = o.optBoolean("reverse", false),
         rotation = ((((o.optInt("rotation", 0) % 360) + 360) % 360) / 90) * 90,
         cropIdx = o.optInt("cropIdx", 0).coerceIn(cropRatios.indices),
         filterIdx = o.optInt("filterIdx", 0).coerceIn(filterNames.indices),

@@ -167,12 +167,13 @@ internal fun loadBitmap(context: Context, uri: Uri, maxSide: Int): Bitmap? {
 }
 
 internal fun mediaItemFor(c: Clip): MediaItem {
+    val reversedPreview = c.reverse && c.reversePreviewUri != null
     return MediaItem.Builder()
-        .setUri(c.uri)
+        .setUri(if (reversedPreview) c.reversePreviewUri!! else c.uri)
         .setClippingConfiguration(
             MediaItem.ClippingConfiguration.Builder()
-                .setStartPositionMs((c.startFrac * c.durationMs).toLong())
-                .setEndPositionMs((c.endFrac * c.durationMs).toLong())
+                .setStartPositionMs(if (reversedPreview) 0L else (c.startFrac * c.durationMs).toLong())
+                .setEndPositionMs(if (reversedPreview) c.trimmedMs else (c.endFrac * c.durationMs).toLong())
                 .build()
         )
         .build()

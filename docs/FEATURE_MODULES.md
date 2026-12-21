@@ -90,3 +90,12 @@ A feature is considered complete only when its implementation, UI connection, ed
 - Added `docs/INTERFACE_CHANGE_CONTRACT.md` as the dedicated interface-only design/change guide.
 - Feature logic, data models, project persistence, timeline mapping, and export behavior remain in their existing feature modules.
 - This is a source-boundary refactor only; no runtime feature behavior or visual layout is intentionally changed.
+
+
+## Phase 15 — Video reverse
+- `ReverseVideo.kt` creates a reverse-ordered video-only intermediate from the selected trim range using the maintained FFmpegKit Android engine.
+- The source clip's original audio is intentionally omitted for a reversed clip; music and voice-over tracks remain separate and continue through the normal export composition.
+- Reverse state is stored in the project JSON. Subtitle cue positions, fade direction, keyframe endpoints, and freeze-frame position are mirrored for the reversed timeline.
+- Reverse processing is chunked to reduce peak memory use and limited to 30 seconds per clip; longer clips must be trimmed or split first.
+- When reverse is enabled, a cached reversed preview is generated asynchronously and loaded into ExoPlayer; the final export reuses the same cached reverse intermediate.
+- `ReverseVideoTest.kt` covers segment partitioning and FFmpeg command construction.
