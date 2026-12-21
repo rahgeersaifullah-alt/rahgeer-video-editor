@@ -141,7 +141,7 @@ fun EditorScreen() {
                                 // open as a compact overlay so Cut/Speed/Crop/Adjust etc.
                                 // remain usable without pushing the timeline off-screen.
                                 TimelineArea(ed)
-                                if (activeTool.isNotEmpty()) {
+                                if (ed.activeTool.isNotEmpty()) {
                                     Column(
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
