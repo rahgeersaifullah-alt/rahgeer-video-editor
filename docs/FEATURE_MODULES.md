@@ -21,7 +21,7 @@ This file is the incremental refactoring plan. Existing working code is preserve
 | Transitions | `Transitions.kt` | Phase 5: transition envelope logic extracted and unit-tested |
 | Audio processing | `AudioEditor.kt` | Phase 4: PCM processing extracted |
 | Video filters and color adjustments | `VideoFilters.kt` | Planned |
-| Text, captions, stickers and overlays | `TextOverlay.kt` | Planned |
+| Text styling and animated title primitives | `TextOverlay.kt` | Phase 8: text overlay primitives extracted |
 | Export pipeline and export settings | `VideoExport.kt` | Planned |
 | Project persistence and recovery | `ProjectStorage.kt` | Phase 7: clip JSON serialization/restoration extracted |
 
@@ -65,3 +65,8 @@ A feature is considered complete only when its implementation, UI connection, ed
 - `ProjectStorage.kt` owns clip-to-JSON serialization, safe restoration/clamping of clip edit settings, and validation of project-owned sidecar assets.
 - `Project.kt` retains project lifecycle, autosave orchestration, UI state, and filesystem transaction management.
 - The existing project JSON keys and version remain unchanged to preserve backward compatibility.
+
+## Phase 8 — Text overlays
+- `TextOverlay.kt` owns styled text spans, static text placement, animated text behavior, and relative presentation-time tracking.
+- `Fx.kt` retains overlay composition with image stickers, drawings, frames, subtitles, and watermark so the existing export composition remains unchanged.
+- The helper signatures are preserved for existing callers.
