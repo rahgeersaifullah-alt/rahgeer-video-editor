@@ -231,53 +231,6 @@ internal fun EditorCtx.shareTo(pkg: String?) {
     }
 }
 
-private fun writeSilenceWav(file: File, durationMs: Long) {
-    val sampleRate = 44100
-    val dataBytes = (sampleRate.toLong() * 2L * durationMs.coerceIn(0L, 3_600_000L) / 1000L)
-        .coerceAtMost(Int.MAX_VALUE.toLong() - 36L)
-    fun writeLeInt(out: java.io.RandomAccessFile, value: Int) {
-        out.write(value and 0xff)
-        out.write((value ushr 8) and 0xff)
-        out.write((value ushr 16) and 0xff)
-        out.write((value ushr 24) and 0xff)
-    }
-    fun writeLeShort(out: java.io.RandomAccessFile, value: Int) {
-        out.write(value and 0xff)
-        out.write((value ushr 8) and 0xff)
-    }
-    file.parentFile?.mkdirs()
-    java.io.RandomAccessFile(file, "rw").use { out ->
-        out.setLength(0L)
-        out.writeBytes("RIFF")
-        writeLeInt(out, (36L + dataBytes).toInt())
-        out.writeBytes("WAVE")
-        out.writeBytes("fmt ")
-        writeLeInt(out, 16)
-        writeLeShort(out, 1)
-        writeLeShort(out, 1)
-        writeLeInt(out, sampleRate)
-        writeLeInt(out, sampleRate * 2)
-        writeLeShort(out, 2)
-        writeLeShort(out, 16)
-        out.writeBytes("data")
-        writeLeInt(out, dataBytes.toInt())
-        out.setLength(44L + dataBytes)
-    }
-}
-
-private fun cleanupExportSilenceFiles(context: android.content.Context) {
-    val prefixes = listOf(
-        "rahgeer_music_silence_",
-        "rahgeer_sfx_silence_",
-        "rahgeer_voice_silence_"
-    )
-    context.cacheDir.listFiles()?.forEach { file ->
-        if (file.isFile && prefixes.any { file.name.startsWith(it) } && file.name.endsWith(".wav")) {
-            try { file.delete() } catch (_: Exception) {}
-        }
-    }
-}
-
 internal fun EditorCtx.startExport(audioOnly: Boolean = false) {
     if (exportState != 0) {
         toast("ایک ایکسپورٹ پہلے سے جاری ہے، مکمل ہونے کا انتظار کریں")
