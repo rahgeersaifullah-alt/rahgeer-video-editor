@@ -404,7 +404,7 @@ private fun EditorCtx.startExportPrepared(audioOnly: Boolean, exportClips: List<
     }
     val voice = voiceoverUri
     if (!audioOnly && voice != null) {
-        val totalVideoDuration = clips.sumOf { it.outDur }
+        val totalVideoDuration = exportClips.sumOf { it.outDur }
         val voiceOffset = mapTimelinePositionToOutputTime(exportClips, voiceoverOffsetMs).coerceIn(0L, totalVideoDuration)
         val remainingVoiceDuration = totalVideoDuration - voiceOffset
         val sourceVoiceDuration = audioDurationMs(context, voice)
