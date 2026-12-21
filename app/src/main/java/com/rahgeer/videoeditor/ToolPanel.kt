@@ -868,6 +868,26 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         }
                     }
 
+                    "اسپلٹ اسکرین", "پکچر اِن پکچر" -> if (cur != null) {
+                        Text(
+                            if (activeTool == "اسپلٹ اسکرین")
+                                "دوسری ویڈیو منتخب کریں؛ دونوں ویڈیوز برابر حصوں میں ساتھ دکھائی جائیں گی۔"
+                            else
+                                "دوسری ویڈیو منتخب کریں؛ وہ مرکزی ویڈیو کے نیچے دائیں جانب چھوٹی ونڈو میں نظر آئے گی۔",
+                            color = TextDim,
+                            fontSize = 11.sp
+                        )
+                        Button(
+                            onClick = { videoOverlayPicker.launch("video/*") },
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                        ) {
+                            Text(
+                                if (activeTool == "اسپلٹ اسکرین") "🎞️ دوسری ویڈیو منتخب کریں" else "🖼️ PIP ویڈیو منتخب کریں",
+                                color = TextMain
+                            )
+                        }
+                    }
+
                     "بیک گراؤنڈ تبدیلی" -> if (cur != null) {
                         Text(
                             "اپنی گیلری سے تصویر منتخب کریں۔ ایپ سبز پردے کو ہٹا کر منتخب تصویر کو ویڈیو کے پس منظر میں لگائے گی۔",
