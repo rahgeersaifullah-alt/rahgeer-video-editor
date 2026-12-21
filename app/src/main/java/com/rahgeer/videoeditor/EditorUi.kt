@@ -561,7 +561,7 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height((112 + extra * 24).dp)
+                    .height((176 + extra * 24).dp)
                     .background(Color(0xFF0E0B26))
             ) {
                 val halfW = maxWidth / 2
