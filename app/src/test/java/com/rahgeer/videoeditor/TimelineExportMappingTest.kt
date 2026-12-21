@@ -31,4 +31,22 @@ class TimelineExportMappingTest {
     fun handlesEmptyTimeline() {
         assertEquals(0L, mapTimelineSegmentsToOutputTime(emptyList<TimelineSegment>(), 500L))
     }
+
+    @Test
+    fun handlesNegativeDurationsAndNonFiniteOrNegativeSpeedsSafely() {
+        val clips = listOf(
+            segment(-500L, 1f),
+            segment(1_000L, Float.NEGATIVE_INFINITY),
+            segment(1_000L, -2f),
+            segment(1_000L, Float.POSITIVE_INFINITY)
+        )
+        assertEquals(3_000L, mapTimelineSegmentsToOutputTime(clips, 3_000L))
+    }
+
+    @Test
+    fun mapsExactClipBoundaryToTheNextClipStart() {
+        val clips = listOf(segment(2_000L, 2f), segment(4_000L, 1f))
+        assertEquals(1_000L, mapTimelineSegmentsToOutputTime(clips, 2_000L))
+        assertEquals(1_001L, mapTimelineSegmentsToOutputTime(clips, 2_001L))
+    }
 }
