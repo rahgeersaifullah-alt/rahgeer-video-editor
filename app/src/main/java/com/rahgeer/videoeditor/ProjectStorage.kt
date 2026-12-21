@@ -8,7 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Project JSON serialization and safe restoration of clip edit state. */
-private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject {
+internal fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject {
     val o = JSONObject()
     o.put("uri", c.uri.toString())
     o.put("startFrac", c.startFrac.toDouble())
@@ -81,7 +81,7 @@ private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject
     return o
 }
 
-private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
+internal fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
     val img = o.optString("overlayUri", "")
     val drawFile = o.optString("drawing", "")
     val startFrac = o.optDouble("startFrac", 0.0).toFloat().coerceIn(0f, 0.999f)
@@ -161,7 +161,7 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
 
 // Write beside the destination, then rename into place so an interrupted save
 // cannot leave a half-written project JSON. Keep one previous valid copy.
-private fun writeProjectAtomically(target: File, content: String): Boolean {
+internal fun writeProjectAtomically(target: File, content: String): Boolean {
     val temp = File(target.parentFile, target.name + ".tmp")
     val backup = File(target.parentFile, target.name + ".bak")
     return try {
