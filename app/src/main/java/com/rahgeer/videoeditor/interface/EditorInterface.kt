@@ -125,7 +125,7 @@ private fun QuickChip(icon: String, label: String, ready: Boolean, onClick: () -
         Column {
             Text(label, fontSize = 12.sp, color = TextMain, fontWeight = FontWeight.Bold, maxLines = 1)
             if (!ready) {
-                Text("جلد شامل ہوگا", fontSize = 8.sp, color = Gold, maxLines = 1)
+                Text("زیرِ تیاری", fontSize = 8.sp, color = Gold, maxLines = 1)
             }
         }
     }
