@@ -125,7 +125,7 @@ private fun QuickChip(icon: String, label: String, ready: Boolean, onClick: () -
         Column {
             Text(label, fontSize = 12.sp, color = TextMain, fontWeight = FontWeight.Bold, maxLines = 1)
             if (!ready) {
-                Text("جلد شامل ہوگا", fontSize = 8.sp, color = Gold, maxLines = 1)
+                Text("زیرِ تیاری", fontSize = 8.sp, color = Gold, maxLines = 1)
             }
         }
     }
@@ -194,7 +194,7 @@ internal fun ColumnScope.TopBar(ed: EditorCtx) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NeonChip("⚙") {
                     TickerSettings.shown = false
-                    activeTool = "ایکسپورٹ سیٹنگ"
+                    activeTool = "انٹرفیس سیٹنگ"
                 }
                 NeonChip("محفوظ") {
                     if (saveProject(ProjectState.name)) toast("پراجیکٹ محفوظ ہو گیا")
@@ -769,7 +769,7 @@ internal fun ColumnScope.ToolBar(ed: EditorCtx) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(88.dp)
+                .height(if (interfaceCompact) 72.dp else 88.dp)
                 .background(Color(0xFF171B27))
                 .padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -870,7 +870,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier.size(260.dp).clip(CircleShape)
+                modifier = Modifier.size(if (interfaceCompact) 224.dp else 260.dp).clip(CircleShape)
                     .background(Brush.radialGradient(listOf(Color(0xFF34354B), Color(0xFF171C2A))))
                     .border(2.dp, Color(0xFF68738E), CircleShape)
             ) {
@@ -920,7 +920,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(13.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                listOf("↶", "?", if (isPlaying) "Ⅱ" else "▶").forEachIndexed { index, symbol ->
+                listOf("↶", "↷", "?", if (isPlaying) "Ⅱ" else "▶").forEachIndexed { index, symbol ->
                     Box(
                         modifier = Modifier.size(39.dp).clip(CircleShape)
                             .background(Color(0xFF252D40))
@@ -928,7 +928,8 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                             .clickable {
                                 when (index) {
                                     0 -> undo()
-                                    1 -> showHelp = true
+                                    1 -> redo()
+                                    2 -> showHelp = true
                                     else -> togglePlay()
                                 }
                             },
@@ -957,7 +958,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                         Text("3. نیچے Cut، Split، Speed، Crop، Rotate، Adjust، Filter اور Effect استعمال کریں۔", color = TextMain)
                         Text("4. دائیں گول مینو سے Audio، Effect، Layer اور REC کھولیں۔", color = TextMain)
                         Text("5. Save Project سے کام محفوظ کریں اور Export سے ویڈیو بنائیں۔", color = TextMain)
-                        Text("Undo اور Play کے بٹن گول مینو کے دائیں جانب ہیں۔", color = TextDim)
+                        Text("Undo، Redo اور Play کے بٹن گول مینو کے دائیں جانب ہیں۔", color = TextDim)
                     }
                 },
                 confirmButton = {

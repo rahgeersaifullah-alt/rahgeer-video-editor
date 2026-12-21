@@ -34,6 +34,17 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
     var lastProgrammatic by mutableIntStateOf(0)
     val scrollState = ScrollState(0)
 
+    // Interface-only preference: stored separately from project JSON and feature state.
+    var interfaceCompact by mutableStateOf(
+        context.getSharedPreferences("rahgeer_interface", Context.MODE_PRIVATE)
+            .getBoolean("compact_layout", false)
+    )
+    fun updateInterfaceCompact(enabled: Boolean) {
+        interfaceCompact = enabled
+        context.getSharedPreferences("rahgeer_interface", Context.MODE_PRIVATE)
+            .edit().putBoolean("compact_layout", enabled).apply()
+    }
+
     var activeTool by mutableStateOf("")
     var resolution by mutableStateOf("1080p")
     var fps by mutableStateOf("30")

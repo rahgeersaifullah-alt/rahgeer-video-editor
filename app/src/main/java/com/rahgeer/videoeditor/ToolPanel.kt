@@ -772,6 +772,22 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         }
                     }
 
+                    "انٹرفیس سیٹنگ" -> {
+                        Text("یہ ترتیبات صرف ایپ کے دکھائی دینے والے لےآؤٹ کو بدلتی ہیں۔ آپ کے ویڈیو، آڈیو، ٹائم لائن اور محفوظ شدہ پروجیکٹس متاثر نہیں ہوں گے۔", color = TextDim, fontSize = 12.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("کمپیکٹ انٹرفیس", color = TextMain, fontWeight = FontWeight.Bold)
+                                Text("کم جگہ میں زیادہ ٹولز دکھائیں", color = TextDim, fontSize = 11.sp)
+                            }
+                            Switch(checked = interfaceCompact, onCheckedChange = { updateInterfaceCompact(it) })
+                        }
+                        Text(if (interfaceCompact) "کمپیکٹ لےآؤٹ فعال ہے۔" else "حوالہ تصویر والا کشادہ لےآؤٹ فعال ہے۔", color = Gold, fontSize = 11.sp)
+                    }
+
                     "ایکسپورٹ سیٹنگ" -> {
                         SettingRow("ریزولوشن", listOf("720p", "1080p", "4K"), resolution) { resolution = it }
                         SettingRow("فریم ریٹ", listOf("24", "30", "60"), fps) { fps = it }
