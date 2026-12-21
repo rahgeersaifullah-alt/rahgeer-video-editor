@@ -561,7 +561,7 @@ internal fun ColumnScope.TimelineArea(ed: EditorCtx) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height((176 + extra * 24).dp)
+                    .height((116 + extra * 22).dp)
                     .background(Color(0xFF0E0B26))
             ) {
                 val halfW = maxWidth / 2
@@ -865,12 +865,17 @@ internal fun EditorSideRail(ed: EditorCtx, modifier: Modifier = Modifier) {
 internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
     var showHelp by remember { mutableStateOf(false) }
     with(ed) {
-        Box(
+        BoxWithConstraints(
             modifier = modifier.background(Color(0xFF101622)),
             contentAlignment = Alignment.Center
         ) {
+            val wheelSize = minOf(
+                maxHeight - 12.dp,
+                maxWidth - 12.dp,
+                if (interfaceCompact) 224.dp else 260.dp
+            ).coerceAtLeast(120.dp)
             Box(
-                modifier = Modifier.size(if (interfaceCompact) 224.dp else 260.dp).clip(CircleShape)
+                modifier = Modifier.size(wheelSize).clip(CircleShape)
                     .background(Brush.radialGradient(listOf(Color(0xFF34354B), Color(0xFF171C2A))))
                     .border(2.dp, Color(0xFF68738E), CircleShape)
             ) {
@@ -907,7 +912,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                     Text(if (isRecordingVoiceover) "STOP REC" else "REC", color = TextMain, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
-                    modifier = Modifier.align(Alignment.Center).size(70.dp).clip(CircleShape)
+                    modifier = Modifier.align(Alignment.Center).size(wheelSize * 0.28f).clip(CircleShape)
                         .background(NeonBrush).border(2.dp, Color(0xFFB99BFF), CircleShape)
                         .clickable { activeTool = "لیئر" },
                     contentAlignment = Alignment.Center
@@ -920,7 +925,7 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(13.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                listOf("↶", "↷", "?", if (isPlaying) "Ⅱ" else "▶").forEachIndexed { index, symbol ->
+                listOf("↶", "↷").forEachIndexed { index, symbol ->
                     Box(
                         modifier = Modifier.size(39.dp).clip(CircleShape)
                             .background(Color(0xFF252D40))
@@ -929,8 +934,6 @@ internal fun RadialToolMenu(ed: EditorCtx, modifier: Modifier = Modifier) {
                                 when (index) {
                                     0 -> undo()
                                     1 -> redo()
-                                    2 -> showHelp = true
-                                    else -> togglePlay()
                                 }
                             },
                         contentAlignment = Alignment.Center
