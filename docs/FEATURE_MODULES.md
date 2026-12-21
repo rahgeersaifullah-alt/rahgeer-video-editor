@@ -23,6 +23,7 @@ This file is the incremental refactoring plan. Existing working code is preserve
 | Video filters and color adjustments | `VideoFilters.kt` | Planned |
 | Text styling and animated title primitives | `TextOverlay.kt` | Phase 8: text overlay primitives extracted |
 | Export pipeline and output settings | `VideoExport.kt` | Phase 9: output dimension resolver extracted and tested |
+| Export audio tracks and silence alignment | `ExportAudioTracks.kt` | Phase 10: WAV silence-track generation and stale-track cleanup extracted |
 | Project persistence and recovery | `ProjectStorage.kt` | Phase 7: clip JSON serialization/restoration extracted |
 
 ## Phase 1 — Subtitles
@@ -75,3 +76,10 @@ A feature is considered complete only when its implementation, UI connection, ed
 - `VideoExport.kt` owns the pure output-dimension resolver for 720p, 1080p, and 4K, including aspect-ratio fallback and even encoder dimensions.
 - `Fx.kt` retains the Media3 composition/export orchestration while delegating output sizing to the module.
 - `ExportDimensionsTest.kt` covers portrait, landscape, square, 4K, fallback orientation, and even dimensions.
+
+
+## Phase 10 — Export audio tracks
+- `ExportAudioTracks.kt` owns creation of correctly structured mono 16-bit PCM WAV silence tracks used to align music, sound effects, and voice-over on the export timeline.
+- It also owns cleanup of stale silence WAV files from interrupted exports.
+- `Actions.kt` retains export composition orchestration and calls the extracted helpers without changing timing or naming behavior.
+- `ExportAudioTracksTest.kt` validates the WAV container header, sample format, payload size, and duration clamping.
