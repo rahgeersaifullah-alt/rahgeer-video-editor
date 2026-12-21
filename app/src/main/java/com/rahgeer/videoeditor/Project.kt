@@ -127,6 +127,8 @@ private fun clipToJson(c: Clip, dir: File, safe: String, index: Int): JSONObject
     o.put("shapePos", c.shapePos)
     o.put("frameIdx", c.frameIdx)
     o.put("imagePos", c.imagePos)
+    o.put("overlayScale", c.overlayScale.toDouble())
+    o.put("overlayOpacity", c.overlayOpacity.toDouble())
     val subtitleArray = JSONArray()
     c.subtitles.forEach { cue ->
         subtitleArray.put(JSONObject().put("startMs", cue.startMs).put("endMs", cue.endMs).put("text", cue.text))
