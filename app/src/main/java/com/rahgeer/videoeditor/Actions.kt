@@ -201,8 +201,8 @@ internal fun EditorCtx.commitDrawing() {
                     )
                 }
             }
-            clips[selected] = c.copy(drawing = bmp)
-            toast("ڈرائنگ محفوظ ہو گئی، ایکسپورٹ میں نظر آئے گی")
+            updateClip(c.copy(drawing = bmp))
+            toast("ڈرائنگ محفوظ ہو گئی، پریویو اور ایکسپورٹ دونوں میں نظر آئے گی")
         }
     }
     drawing = false
