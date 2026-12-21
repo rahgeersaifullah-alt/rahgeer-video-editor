@@ -53,6 +53,17 @@ class SrtParserTest {
     }
 
     @Test
+    fun rejectsTimestampsThatWouldOverflowLongMilliseconds() {
+        val input = """
+            1
+            999999999999999999:00:00,000 --> 999999999999999999:00:01,000
+            invalid huge timestamp
+        """.trimIndent()
+
+        assertTrue(parseSrt(input).isEmpty())
+    }
+
+    @Test
     fun returnsEmptyForCompletelyInvalidInput() {
         assertTrue(parseSrt("not an SRT file").isEmpty())
     }
