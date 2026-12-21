@@ -103,8 +103,9 @@ internal fun reverseClipForExport(context: Context, clip: Clip): Clip? {
     val reverseSubtitles = clip.subtitles.map { cue ->
         SubtitleCue(
             startMs = (trimmed - cue.endMs).coerceAtLeast(0L),
-            endMs = (trimmed - cue.startMs).coerceAtMost(trimmed)
-        , text = cue.text)
+            endMs = (trimmed - cue.startMs).coerceAtMost(trimmed),
+            text = cue.text
+        )
     }.filter { it.endMs > it.startMs }.sortedBy { it.startMs }
 
     return clip.copy(
