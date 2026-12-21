@@ -74,3 +74,18 @@ internal fun EditorCtx.onSubtitlePicked(uri: Uri?) {
         toast("${valid.size} سب ٹائٹلز کلپ میں شامل ہو گئے")
     }
 }
+internal fun shiftSubtitleCue(cue: SubtitleCue, deltaMs: Long, maxDurationMs: Long): SubtitleCue? {
+    val duration = maxDurationMs.coerceAtLeast(0L)
+    if (cue.startMs < 0L || cue.endMs <= cue.startMs) return null
+    val cueDuration = cue.endMs - cue.startMs
+    if (cueDuration > duration) return null
+
+    // Clamp the requested movement before adding it. This avoids Long overflow
+    // when a malformed/imported subtitle or an extreme shift value is supplied.
+    val latestStart = duration - cueDuration
+    val minDelta = -cue.startMs
+    val maxDelta = latestStart - cue.startMs
+    val safeDelta = deltaMs.coerceIn(minDelta, maxDelta)
+    val newStart = cue.startMs + safeDelta
+    return cue.copy(startMs = newStart, endMs = newStart + cueDuration)
+}
