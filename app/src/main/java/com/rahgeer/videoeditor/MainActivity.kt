@@ -108,7 +108,7 @@ fun EditorScreen() {
                             // down to a narrow strip on landscape screens.
                             Row(
                                 modifier = Modifier
-                                    .weight(1.5f)
+                                    .weight(2.0f)
                                     .fillMaxWidth()
                             ) {
                                 Column(
@@ -123,7 +123,7 @@ fun EditorScreen() {
                             }
                             Column(
                                 modifier = Modifier
-                                    .weight(1.0f)
+                                    .weight(0.75f)
                                     .fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
                                     .background(Color(0xFF0E0B26))
