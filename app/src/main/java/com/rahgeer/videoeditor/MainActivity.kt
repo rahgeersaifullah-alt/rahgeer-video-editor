@@ -96,19 +96,17 @@ fun EditorScreen() {
                             .fillMaxWidth()
                             .background(Color(0xFF0B0E17))
                     ) {
-                        EditorSideRail(ed, Modifier.width(64.dp).fillMaxHeight())
+                        // Reference layout: fixed tool rail, preview + radial hub above,
+                        // and a full-width multi-track timeline beneath both work areas.
+                        EditorSideRail(ed, Modifier.width(84.dp).fillMaxHeight())
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                         ) {
-                            // Keep the preview as the primary workspace. The timeline
-                            // and editing panels live in a separate scrollable lower area,
-                            // so their content can never squeeze the actual video preview
-                            // down to a narrow strip on landscape screens.
                             Row(
                                 modifier = Modifier
-                                    .weight(2.0f)
+                                    .weight(1.55f)
                                     .fillMaxWidth()
                             ) {
                                 Column(
@@ -119,11 +117,11 @@ fun EditorScreen() {
                                     PreviewArea(ed)
                                     TransportBar(ed)
                                 }
-                                RadialToolMenu(ed, Modifier.width(190.dp).fillMaxHeight())
+                                RadialToolMenu(ed, Modifier.width(280.dp).fillMaxHeight())
                             }
                             Column(
                                 modifier = Modifier
-                                    .weight(0.75f)
+                                    .weight(0.95f)
                                     .fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
                                     .background(Color(0xFF0E0B26))
