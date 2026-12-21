@@ -619,7 +619,7 @@ internal fun EditorCtx.onToolClick(tool: Tool) {
         "اردو فونٹس", "ٹیکسٹ ٹیمپلیٹس", "ٹیکسٹ اینیمیشن", "اسٹیکرز", "ایموجی",
         "شکلیں", "تصویر اوورلے", "وائس چینجر", "آواز کی سطح", "ایکولائزر",
         "شور ہٹائیں", "فیڈ اِن / آؤٹ", "موشن ایفیکٹ", "فلم گرین",
-        "بلر", "شفافیت / بلینڈ", "کی فریم", "فریز فریم", "الٹا چلائیں", "GIF", "اسٹیبلائزر", "گرین اسکرین" -> {
+        "بلر", "شفافیت / بلینڈ", "کی فریم", "فریز فریم", "الٹا چلائیں", "GIF", "اسٹیبلائزر", "گرین اسکرین", "بیک گراؤنڈ تبدیلی" -> {
             if (needsClip) activeTool = action else toast("پہلے ویڈیو چنیں")
         }
         "ڈرائنگ" -> {
@@ -694,8 +694,24 @@ internal fun EditorCtx.onVideosPicked(uris: List<Uri>) {
 internal fun EditorCtx.onImagePicked(uri: Uri?) {
     if (uri != null) persistUris(context, listOf(uri))
     if (uri != null && selected in clips.indices) {
-        updateClip(clips[selected].copy(overlayUri = uri))
-        activeTool = "تصویر اوورلے"
+        if (activeTool == "بیک گراؤنڈ تبدیلی") {
+            val selectedClip = clips[selected]
+            toast("پس منظر تبدیل کیا جا رہا ہے...")
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    applyImageBackgroundReplacement(context, selectedClip, uri)
+                }
+                if (result != null) {
+                    updateClip(result)
+                    toast("پس منظر کی تصویر ویڈیو میں شامل ہو گئی")
+                } else {
+                    toast("پس منظر تبدیل نہیں ہو سکا؛ سبز پردہ، تصویر اور اسٹوریج چیک کریں")
+                }
+            }
+        } else {
+            updateClip(clips[selected].copy(overlayUri = uri))
+            activeTool = "تصویر اوورلے"
+        }
     }
 }
 
