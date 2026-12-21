@@ -213,7 +213,7 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = 140.dp)
+                .heightIn(min = 104.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 4.dp)
                 .clip(RoundedCornerShape(18.dp))
