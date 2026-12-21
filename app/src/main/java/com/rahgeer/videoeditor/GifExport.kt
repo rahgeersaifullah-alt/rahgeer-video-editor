@@ -25,7 +25,7 @@ internal fun gifExportCommand(inputPath: String, outputPath: String, clip: Clip)
         "fps=12,scale=480:-1:flags=lanczos,split[s0][s1];" +
         "[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer"
     return "-y -ss $seek -t $duration -i ${shellQuote(inputPath)} " +
-        "-vf ${shellQuote(filter)} -an -loop 0 ${shellQuote(outputPath)}"
+        "-filter_complex ${shellQuote(filter)} -an -loop 0 ${shellQuote(outputPath)}"
 }
 
 private fun shellQuote(value: String): String =
