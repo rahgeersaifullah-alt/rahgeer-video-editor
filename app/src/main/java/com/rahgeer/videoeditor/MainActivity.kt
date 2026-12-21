@@ -12,6 +12,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -140,7 +141,9 @@ fun EditorScreen() {
                                 // Keep the timeline visible at all times. Tool controls
                                 // open as a compact overlay so Cut/Speed/Crop/Adjust etc.
                                 // remain usable without pushing the timeline off-screen.
-                                TimelineArea(ed)
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    TimelineArea(ed)
+                                }
                                 if (ed.activeTool.isNotEmpty()) {
                                     Column(
                                         modifier = Modifier
