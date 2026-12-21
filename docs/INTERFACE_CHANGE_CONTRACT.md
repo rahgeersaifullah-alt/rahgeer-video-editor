@@ -30,3 +30,9 @@ Do not implement editing behavior in the interface file. Keep feature behavior i
 
 ## Preservation promise
 This refactor moves the current interface source file without rewriting its UI or changing feature behavior. It does not claim that future visual changes are automatically risk-free; every change still requires build and regression checks.
+
+## Phase 12 — supplied reference layout
+
+The landscape editor workspace follows the supplied Rahgeer reference composition: a persistent left tool rail; a dominant preview with the radial Media/Effect/Layer/Audio/REC hub to its right; and the multi-track timeline spanning the full workspace below both. The bottom editing toolbar and top project actions remain in their existing positions. This is a presentation/layout change only: it reuses the existing preview, playback, timeline, tool-panel, save, and export composables and does not change project serialization or media processing.
+
+The supplied reference is a visual target, not evidence that every displayed control is implemented. Keep each control connected only to its existing supported action; incomplete features must remain clearly marked as unavailable rather than pretending to work. Validate with unit tests, debug assembly, and landscape device review before calling the interface finished.
