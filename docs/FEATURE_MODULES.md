@@ -19,11 +19,11 @@ This file is the incremental refactoring plan. Existing working code is preserve
 | Video cutting and splitting | `VideoCut.kt` | Phase 2: split/trim calculations extracted |
 | Timeline mapping and playback timing | `TimelineMapping.kt` | Planned |
 | Transitions | `Transitions.kt` | Phase 5: transition envelope logic extracted and unit-tested |
-| Audio tracks, voice-over and sound effects | `AudioEditor.kt` | Planned |
+| Audio processing | `AudioEditor.kt` | Phase 4: PCM processing extracted |
 | Video filters and color adjustments | `VideoFilters.kt` | Planned |
 | Text, captions, stickers and overlays | `TextOverlay.kt` | Planned |
 | Export pipeline and export settings | `VideoExport.kt` | Planned |
-| Project persistence and recovery | `ProjectStorage.kt` | Planned |
+| Project persistence and recovery | `ProjectStorage.kt` | Phase 7: clip JSON serialization/restoration extracted |
 
 ## Phase 1 — Subtitles
 - `SubtitleCue`, SRT parsing, subtitle import and cue shifting are owned by `Subtitles.kt`.
@@ -60,3 +60,8 @@ A feature is considered complete only when its implementation, UI connection, ed
 - `VideoFilters.kt` owns the Media3 effect construction for built-in looks, color filters, brightness, contrast, saturation, and blur.
 - `Fx.kt` continues to compose filter effects with geometry, overlays, keyframes, and export effects.
 - The function signature remains unchanged, so preview and export call sites continue using the same clip settings.
+
+## Phase 7 — Project storage
+- `ProjectStorage.kt` owns clip-to-JSON serialization, safe restoration/clamping of clip edit settings, and validation of project-owned sidecar assets.
+- `Project.kt` retains project lifecycle, autosave orchestration, UI state, and filesystem transaction management.
+- The existing project JSON keys and version remain unchanged to preserve backward compatibility.
