@@ -212,6 +212,8 @@ internal data class Clip(
     val drawing: Bitmap? = null,
     val overlayUri: Uri? = null,
     val imagePos: Int = 3,
+    val overlayScale: Float = 1f,
+    val overlayOpacity: Float = 1f,
     val subtitles: List<SubtitleCue> = emptyList(),
     val freezeFrameUri: Uri? = null,
     val freezeFrameAtMs: Long = 0L,
