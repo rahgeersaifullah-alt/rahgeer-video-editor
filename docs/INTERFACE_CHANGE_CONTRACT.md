@@ -36,3 +36,11 @@ This refactor moves the current interface source file without rewriting its UI o
 The landscape editor workspace follows the supplied Rahgeer reference composition: a persistent left tool rail; a dominant preview with the radial Media/Effect/Layer/Audio/REC hub to its right; and the multi-track timeline spanning the full workspace below both. The bottom editing toolbar and top project actions remain in their existing positions. This is a presentation/layout change only: it reuses the existing preview, playback, timeline, tool-panel, save, and export composables and does not change project serialization or media processing.
 
 The supplied reference is a visual target, not evidence that every displayed control is implemented. Keep each control connected only to its existing supported action; incomplete features must remain clearly marked as unavailable rather than pretending to work. Validate with unit tests, debug assembly, and landscape device review before calling the interface finished.
+
+## Phase 13 — isolated interface preferences
+
+- Added a compact-layout preference stored in the dedicated `rahgeer_interface` SharedPreferences namespace, not in project JSON or clip state.
+- The Settings gear opens the Interface Settings panel. Its compact switch changes only the landscape tool-rail width, radial hub width/diameter, and bottom toolbar height.
+- The preference survives app restarts and does not rewrite saved projects or media settings.
+- Added a dedicated Redo action beside Undo in the radial quick controls.
+- The normal spacious layout remains the default and follows the supplied reference proportions.
