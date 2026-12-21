@@ -12,6 +12,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -127,16 +128,32 @@ fun EditorScreen() {
                                     Modifier.width(if (ed.interfaceCompact) 232.dp else 260.dp).fillMaxHeight()
                                 )
                             }
-                            Column(
+                            // Keep the timeline as its own dedicated lower workspace,
+                            // matching the supplied reference. Tool settings are opened
+                            // from the left rail / radial menu rather than being stacked
+                            // underneath the timeline and stealing its visible height.
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
-                                    .verticalScroll(rememberScrollState())
                                     .background(Color(0xFF0E0B26))
                             ) {
-                                TimelineArea(ed)
-                                ToolPanel(ed)
-                                TickerPanel(ed)
+                                // Keep the timeline visible at all times. Tool controls
+                                // open as a compact overlay so Cut/Speed/Crop/Adjust etc.
+                                // remain usable without pushing the timeline off-screen.
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    TimelineArea(ed)
+                                }
+                                if (ed.activeTool.isNotEmpty()) {
+                                    Column(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .fillMaxWidth()
+                                            .background(Color(0xEE171B27))
+                                    ) {
+                                        ToolPanel(ed)
+                                    }
+                                }
                             }
                         }
                     }
