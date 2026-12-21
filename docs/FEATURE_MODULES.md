@@ -39,3 +39,9 @@ A feature is considered complete only when its implementation, UI connection, ed
 - Existing editor actions in `Actions.kt` keep their signatures and call the extracted functions, so UI behavior is unchanged.
 - `ClipSplitTest.kt` continues to cover valid cuts, edge limits, invalid input, and minimum segment size.
 - The extraction intentionally leaves timeline mutation and preview synchronization in `EditorCtx` actions until those responsibilities can be separated without changing behavior.
+
+## Phase 3 — Timeline mapping
+- `TimelineMapping.kt` owns the pure source-timeline to output-timeline conversion and segment model.
+- `EditorCtx` and export actions retain their existing public-in-module call sites.
+- Existing `TimelineExportMappingTest.kt` remains the regression suite for speed-aware position mapping.
+- UI scroll, zoom state, and player seeking remain in `EditorCtx` because they depend on live Compose/player state.
