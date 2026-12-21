@@ -293,7 +293,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                             Switch(
                                 checked = cur.reverse,
                                 onCheckedChange = { enabled ->
-                                    updateClip(cur.copy(reverse = enabled))
+                                    setReverseSelected(enabled)
                                     toast(if (enabled) "ریورس ایکسپورٹ کے لیے آن" else "ریورس بند")
                                 }
                             )
