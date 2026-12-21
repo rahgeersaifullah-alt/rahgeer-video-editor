@@ -317,7 +317,7 @@ internal val categories = listOf(
         Tool("✏️", "ڈرائنگ", true),
         Tool("📷", "تصویر اوورلے", true),
         Tool("🏷️", "واٹر مارک", true),
-        Tool("🎬", "GIF")
+        Tool("🎬", "GIF", true, "منتخب کلپ کو 480px اور 12fps کے لوپنگ GIF میں محفوظ کریں")
     )),
     Category("📤", "ایکسپورٹ", listOf(
         Tool("⚙️", "ایکسپورٹ سیٹنگ", true),
