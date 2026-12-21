@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -26,6 +28,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val NeonBrush = Brush.horizontalGradient(listOf(Color(0xFF8E44FF), Color(0xFF3D5AFE)))
 private val GlowBorder = Brush.horizontalGradient(listOf(Color(0xFFB388FF), Color(0xFF40C4FF)))
@@ -263,6 +267,43 @@ internal fun ColumnScope.PreviewArea(ed: EditorCtx) {
                             },
                             modifier = Modifier.fillMaxSize()
                         )
+                        val previewOverlayBitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+                            initialValue = null,
+                            key1 = previewClip?.overlayUri
+                        ) {
+                            value = withContext(Dispatchers.IO) {
+                                previewClip?.overlayUri?.let { uri ->
+                                    loadBitmap(context, uri, 1200)?.asImageBitmap()
+                                }
+                            }
+                        }
+                        previewOverlayBitmap?.let { bitmap ->
+                            val imageAlignment = when (previewClip?.imagePos) {
+                                0 -> Alignment.TopEnd
+                                1 -> Alignment.TopStart
+                                2 -> Alignment.BottomEnd
+                                3 -> Alignment.BottomStart
+                                else -> Alignment.Center
+                            }
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = "ویڈیو تصویر اوورلے",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .align(imageAlignment)
+                                    .width(frameWidth * 0.34f)
+                                    .aspectRatio(bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1))
+                                    .padding(10.dp)
+                            )
+                        }
+                        previewClip?.drawing?.let { drawingBitmap ->
+                            Image(
+                                bitmap = drawingBitmap.asImageBitmap(),
+                                contentDescription = "ویڈیو پر ڈرائنگ",
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         val previewSubtitle = previewClip?.let { clip ->
                             val clipTimeMs = (previewLocalMs / clip.speed.coerceAtLeast(0.01f)).toLong()
                             clip.subtitles.firstOrNull { cue ->
