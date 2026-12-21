@@ -36,6 +36,9 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
         d.name + if (getTypeface(context, i + 1) != null) "" else " ⬇"
     }
     val cur = clips.getOrNull(selected)
+    LaunchedEffect(cur, watermark, muteAll, transitionIdx) {
+        applyPreview(cur)
+    }
 
         // ٹول پینل
         if (activeTool.isNotEmpty()) {
