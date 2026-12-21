@@ -285,7 +285,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("ویڈیو الٹی چلائیں", color = TextMain, fontSize = 13.sp)
                                 Text(
-                                    "ریورس حتمی ایکسپورٹ میں لگے گا؛ اصل کلپ کی آواز اس حصے میں شامل نہیں ہوگی۔",
+                                    "ریورس حتمی ایکسپورٹ میں لگے گا؛ 30 سیکنڈ تک فی کلپ۔ اصل کلپ کی آواز شامل نہیں ہوگی۔",
                                     color = TextDim,
                                     fontSize = 10.sp
                                 )
