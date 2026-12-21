@@ -205,6 +205,8 @@ private fun applyJson(base: Clip, o: JSONObject, dir: File): Clip {
         shapePos = o.optInt("shapePos", 1).coerceIn(cornerX.indices),
         frameIdx = o.optInt("frameIdx", 0).coerceIn(frameNames.indices),
         imagePos = o.optInt("imagePos", 3).coerceIn(cornerX.indices),
+        overlayScale = o.optDouble("overlayScale", 1.0).toFloat().coerceIn(0.2f, 2.5f),
+        overlayOpacity = o.optDouble("overlayOpacity", 1.0).toFloat().coerceIn(0f, 1f),
         subtitles = (o.optJSONArray("subtitles") ?: JSONArray()).let { arr ->
             (0 until arr.length()).mapNotNull { index ->
                 val cue = arr.optJSONObject(index) ?: return@mapNotNull null
