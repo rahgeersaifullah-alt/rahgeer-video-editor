@@ -164,6 +164,36 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         }
                     }
 
+                    "ترجمہ" -> if (cur != null) {
+                        var translationDirection by remember { mutableStateOf("en-ur") }
+                        var translationBusy by remember { mutableStateOf(false) }
+                        Text("موجودہ سب ٹائٹلز کو انگریزی سے اردو یا اردو سے انگریزی میں ترجمہ کریں۔ پہلی بار زبان کا ماڈل ڈاؤن لوڈ ہوگا؛ انٹرنیٹ درکار ہے۔", color = TextDim, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AssistChip(onClick = { translationDirection = "en-ur" }, label = { Text("English → اردو") })
+                            AssistChip(onClick = { translationDirection = "ur-en" }, label = { Text("اردو → English") })
+                        }
+                        Text("ترجمہ کے لیے سب ٹائٹلز: ${cur.subtitles.size}", color = TextMain, fontSize = 11.sp)
+                        Button(
+                            onClick = {
+                                if (!translationBusy && cur.subtitles.isNotEmpty()) {
+                                    translationBusy = true
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) {
+                                            translateSubtitleCues(context, cur.subtitles, translationDirection)
+                                        }
+                                        translationBusy = false
+                                        if (result != null) {
+                                            updateClip(cur.copy(subtitles = result))
+                                            toast("سب ٹائٹلز کا ترجمہ مکمل ہو گیا")
+                                        } else toast("ترجمہ نہیں ہو سکا؛ انٹرنیٹ یا زبان کے ماڈل کی دستیابی چیک کریں")
+                                    }
+                                } else if (cur.subtitles.isEmpty()) toast("پہلے SRT فائل درآمد کریں یا سب ٹائٹلز شامل کریں")
+                            },
+                            enabled = !translationBusy && cur.subtitles.isNotEmpty(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                        ) { Text(if (translationBusy) "ترجمہ جاری ہے..." else "🌐 سب ٹائٹلز ترجمہ کریں", color = TextMain) }
+                    }
+
                     "سب ٹائٹل فائل" -> if (cur != null) {
                         Text("SRT سب ٹائٹل فائل منتخب کریں۔ اوقات منتخب کلپ کے آغاز سے شمار ہوں گے۔", color = TextDim, fontSize = 11.sp)
                         Button(
