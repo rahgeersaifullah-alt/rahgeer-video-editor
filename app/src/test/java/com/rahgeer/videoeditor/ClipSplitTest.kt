@@ -27,4 +27,17 @@ class ClipSplitTest {
         val result = splitClipFractions(10_000L, 0f, 1f, 500L, 0L)!!
         assertEquals(0.05f, result.second, 0.0001f)
     }
+
+    @Test fun acceptsExactMinimumDistanceFromBothTrimmedEdges() {
+        val first = splitClipFractions(10_000L, 0.1f, 0.9f, 200L)!!
+        val last = splitClipFractions(10_000L, 0.1f, 0.9f, 7_800L)!!
+        assertEquals(0.12f, first.second, 0.0001f)
+        assertEquals(0.88f, last.second, 0.0001f)
+    }
+
+    @Test fun rejectsFractionsOutsideSourceBoundsAndInfiniteValues() {
+        assertNull(splitClipFractions(10_000L, -0.1f, 0.9f, 1_000L))
+        assertNull(splitClipFractions(10_000L, 0.1f, 1.1f, 1_000L))
+        assertNull(splitClipFractions(10_000L, 0.1f, Float.POSITIVE_INFINITY, 1_000L))
+    }
 }
