@@ -84,7 +84,7 @@ internal fun reverseClipForExport(context: Context, clip: Clip): Clip? {
                 reversedChunks.add(chunk)
             }
             val list = File(cache, "concat_$key.txt")
-            list.writeText(reversedChunks.asReversed().joinToString("\\n") { file ->
+            list.writeText(reversedChunks.asReversed().joinToString("\n") { file ->
                 "file '${file.absolutePath.replace("'", "'\\''")}'"
             })
             val session = FFmpegKit.execute(reverseConcatCommand(list.absolutePath, output.absolutePath))
