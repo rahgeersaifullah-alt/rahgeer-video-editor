@@ -110,6 +110,7 @@ internal fun reverseClipForExport(context: Context, clip: Clip): Clip? {
 
     return clip.copy(
         uri = Uri.fromFile(output),
+        reversePreviewUri = Uri.fromFile(output),
         durationMs = trimmed,
         startFrac = 0f,
         endFrac = 1f,
