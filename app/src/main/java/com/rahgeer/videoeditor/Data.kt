@@ -241,6 +241,24 @@ internal fun previewAspectRatio(width: Int, height: Int, rotation: Int, cropIdx:
         ?: (16f / 9f)
 }
 
+internal data class ClipSplitResult(val first: Clip, val second: Clip)
+
+/** Splits a trimmed clip at a source-timeline position without losing its edit settings. */
+internal fun splitClipAtLocalPosition(clip: Clip, localPositionMs: Long, minimumSideMs: Long = 200L): ClipSplitResult? {
+    if (clip.durationMs <= 0L || !clip.startFrac.isFinite() || !clip.endFrac.isFinite()) return null
+    if (clip.startFrac < 0f || clip.endFrac > 1f || clip.endFrac <= clip.startFrac) return null
+    val trimmedDuration = clip.trimmedMs
+    val minSide = minimumSideMs.coerceAtLeast(1L)
+    if (trimmedDuration < minSide * 2L) return null
+    if (localPositionMs < minSide || localPositionMs > trimmedDuration - minSide) return null
+    val splitFraction = (clip.startFrac.toDouble() + localPositionMs.toDouble() / clip.durationMs.toDouble()).toFloat()
+    if (!splitFraction.isFinite() || splitFraction <= clip.startFrac || splitFraction >= clip.endFrac) return null
+    return ClipSplitResult(
+        first = clip.copy(endFrac = splitFraction),
+        second = clip.copy(startFrac = splitFraction)
+    )
+}
+
 internal data class TimelineSegment(val sourceDurationMs: Long, val speed: Float)
 
 internal fun mapTimelineSegmentsToOutputTime(
