@@ -39,7 +39,7 @@ internal class EditorCtx(val context: Context, val scope: CoroutineScope) {
         context.getSharedPreferences("rahgeer_interface", Context.MODE_PRIVATE)
             .getBoolean("compact_layout", false)
     )
-    fun setInterfaceCompact(enabled: Boolean) {
+    fun updateInterfaceCompact(enabled: Boolean) {
         interfaceCompact = enabled
         context.getSharedPreferences("rahgeer_interface", Context.MODE_PRIVATE)
             .edit().putBoolean("compact_layout", enabled).apply()
