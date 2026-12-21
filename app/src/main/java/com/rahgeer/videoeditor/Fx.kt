@@ -578,6 +578,8 @@ internal fun overlayEffects(context: Context, c: Clip, watermark: Boolean): List
             val settings = OverlaySettings.Builder()
                 .setBackgroundFrameAnchor(cornerX[c.imagePos], cornerY[c.imagePos])
                 .setOverlayFrameAnchor(0f, 0f)
+                .setScale(c.overlayScale.coerceIn(0.2f, 2.5f), c.overlayScale.coerceIn(0.2f, 2.5f))
+                .setAlphaScale(c.overlayOpacity.coerceIn(0f, 1f))
                 .build()
             overlays.add(BitmapOverlay.createStaticBitmapOverlay(bmp, settings))
         }
