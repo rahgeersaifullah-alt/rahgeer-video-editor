@@ -16,7 +16,7 @@ This file is the incremental refactoring plan. Existing working code is preserve
 | Feature | Target file(s) | Current phase |
 | --- | --- | --- |
 | Subtitle parsing, cue model, cue timing and import | `Subtitles.kt` | Phase 1: cue-shift helper extracted from ToolPanel.kt |
-| Video cutting and splitting | `VideoCut.kt` | Planned |
+| Video cutting and splitting | `VideoCut.kt` | Phase 2: split/trim calculations extracted |
 | Timeline mapping and playback timing | `TimelineMapping.kt` | Planned |
 | Transitions | `Transitions.kt` | Planned |
 | Audio tracks, voice-over and sound effects | `AudioEditor.kt` | Planned |
@@ -33,3 +33,9 @@ This file is the incremental refactoring plan. Existing working code is preserve
 
 ## Completion policy
 A feature is considered complete only when its implementation, UI connection, edge-case tests, and device/build validation are complete. A green APK build alone does not prove every feature works on every device.
+
+## Phase 2 — Video cutting
+- `VideoCut.kt` owns the pure clip-splitting calculations and result model.
+- Existing editor actions in `Actions.kt` keep their signatures and call the extracted functions, so UI behavior is unchanged.
+- `ClipSplitTest.kt` continues to cover valid cuts, edge limits, invalid input, and minimum segment size.
+- The extraction intentionally leaves timeline mutation and preview synchronization in `EditorCtx` actions until those responsibilities can be separated without changing behavior.
