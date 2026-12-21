@@ -556,7 +556,7 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         Text("متن ایکسپورٹ شدہ ویڈیو میں نظر آئے گا", color = TextDim, fontSize = 11.sp)
                     }
 
-                    "اسٹیکرز", "اسٹیکرز", "ایموجی" -> if (cur != null) {
+                    "اسٹیکرز", "ایموجی" -> if (cur != null) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
