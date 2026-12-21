@@ -297,7 +297,7 @@ internal val categories = listOf(
         Tool("📰", "نیوز ٹکر", true),
         Tool("💬", "خودکار کیپشنز"),
         Tool("📄", "سب ٹائٹل فائل", true),
-        Tool("🌐", "ترجمہ")
+        Tool("🌐", "ترجمہ", true, "موجودہ سب ٹائٹلز کو اردو یا انگریزی میں ترجمہ کریں")
     )),
     Category("🪄", "ایفیکٹس", listOf(
         Tool("🎨", "فلٹرز", true),
