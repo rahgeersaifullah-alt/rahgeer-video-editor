@@ -104,9 +104,11 @@ fun EditorScreen() {
                                 .weight(1f)
                                 .fillMaxHeight()
                         ) {
+                            // Exact reference hierarchy: preview + radial Layer wheel,
+                            // then the multi-track timeline directly underneath.
                             Row(
                                 modifier = Modifier
-                                    .weight(1.55f)
+                                    .weight(1.45f)
                                     .fillMaxWidth()
                             ) {
                                 Column(
@@ -115,13 +117,15 @@ fun EditorScreen() {
                                         .fillMaxHeight()
                                 ) {
                                     PreviewArea(ed)
-                                    TransportBar(ed)
                                 }
-                                RadialToolMenu(ed, Modifier.width(if (ed.interfaceCompact) 240.dp else 280.dp).fillMaxHeight())
+                                RadialToolMenu(
+                                    ed,
+                                    Modifier.width(if (ed.interfaceCompact) 232.dp else 260.dp).fillMaxHeight()
+                                )
                             }
                             Column(
                                 modifier = Modifier
-                                    .weight(0.95f)
+                                    .weight(1f)
                                     .fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
                                     .background(Color(0xFF0E0B26))

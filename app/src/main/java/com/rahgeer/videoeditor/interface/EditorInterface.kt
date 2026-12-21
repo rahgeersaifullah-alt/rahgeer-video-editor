@@ -196,11 +196,11 @@ internal fun ColumnScope.TopBar(ed: EditorCtx) {
                     TickerSettings.shown = false
                     activeTool = "انٹرفیس سیٹنگ"
                 }
-                NeonChip("محفوظ") {
+                NeonChip("▣ Save Project") {
                     if (saveProject(ProjectState.name)) toast("پراجیکٹ محفوظ ہو گیا")
                     else toast("پراجیکٹ محفوظ نہیں ہو سکا")
                 }
-                NeonChip("⬆ ایکسپورٹ", filled = true) {
+                NeonChip("⇧ Export", filled = true) {
                     if (exportState == 0) startExport()
                 }
             }
@@ -769,7 +769,7 @@ internal fun ColumnScope.ToolBar(ed: EditorCtx) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (interfaceCompact) 72.dp else 88.dp)
+                .height(if (interfaceCompact) 68.dp else 76.dp)
                 .background(Color(0xFF171B27))
                 .padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
