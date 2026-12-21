@@ -62,13 +62,13 @@ internal fun EditorCtx.splitAtPlayhead() {
     }
     val (i, local) = locate(playheadMs)
     val c = clips[i]
-    if (local < 200L || local > c.trimmedMs - 200L) {
-        toast("سفید لکیر کو کلپ کے اندر لائیں (کناروں سے ذرا ہٹ کر)")
+    val split = splitClipAtLocalPosition(c, local)
+    if (split == null) {
+        toast("تقسیم کے لیے دونوں طرف کم از کم 200 ملی سیکنڈ جگہ رکھیں")
         return
     }
-    val frac = c.startFrac + local.toFloat() / c.durationMs
-    clips[i] = c.copy(endFrac = frac)
-    clips.add(i + 1, c.copy(startFrac = frac))
+    clips[i] = split.first
+    clips.add(i + 1, split.second)
     rebuild(playheadMs)
     toast("کلپ دو حصوں میں تقسیم ہو گیا")
 }
