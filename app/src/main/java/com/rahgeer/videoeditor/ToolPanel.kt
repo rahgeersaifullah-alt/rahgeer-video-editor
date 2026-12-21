@@ -868,6 +868,24 @@ internal fun ColumnScope.ToolPanel(ed: EditorCtx) {
                         }
                     }
 
+                    "بیک گراؤنڈ تبدیلی" -> if (cur != null) {
+                        Text(
+                            "اپنی گیلری سے تصویر منتخب کریں۔ ایپ سبز پردے کو ہٹا کر منتخب تصویر کو ویڈیو کے پس منظر میں لگائے گی۔",
+                            color = TextDim,
+                            fontSize = 11.sp
+                        )
+                        Button(
+                            onClick = {
+                                imagePicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent)
+                        ) {
+                            Text("🖼️ پس منظر کی تصویر منتخب کریں", color = TextMain)
+                        }
+                    }
+
                     "گرین اسکرین" -> if (cur != null) {
                         Text(
                             "ویڈیو میں سبز یا نیلا رنگ شفاف کرکے اپنی پسند کا سادہ پس منظر لگائیں۔ صاف نتیجے کے لیے موضوع کے کناروں پر مناسب روشنی رکھیں۔",
